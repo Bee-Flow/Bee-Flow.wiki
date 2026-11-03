@@ -6,9 +6,7 @@ URL: `/app/studio/skills` (the Studio rail, under **AI**). There is no `/app/ski
 
 ## Availability
 
-`skills` is a **Community** feature — it is in the free core, not behind a paid tier — and it is generally available, so it is on by default for every organisation, self-hosted Community included. No beta opt-in is needed.
-
-`/api/skills` still sits behind a compound capability (`requireCapability('skills')`): an organisation admin can still leave Skills out of the organisation's access menu or limit it to certain groups, and on Bee Flow Cloud the plan decides whether it is included. When it is off, the section shows a locked row with a hint, instead of an open section whose list quietly returns nothing.
+**Tier:** Starter and up. An organisation admin can also leave Skills out of the organisation's access menu or limit it to certain groups. When Skills is not available, the section shows a locked row with a hint, instead of an open section whose list quietly returns nothing.
 
 ## The landing is a table
 
@@ -36,7 +34,7 @@ A skill opens on four tabs: **Method**, **Examples**, **Test**, **Used by**.
 | What this skill does | A short summary |
 | When to use it | When and how the agent should reach for it (max 4000 characters) |
 | Steps | Ordered cards you can drag. Each step is a sentence plus optional **reference pills** — an automation, a knowledge base or a table it points at |
-| Rules | Statements that hold regardless of the question. Each rule is **must** or **never**; the mark is a button that flips it |
+| Rules | Statements that hold regardless of the question. Each rule is **Always** or **Never**; the mark is a button that flips it |
 | Delivers | The fields the skill hands back, in the product's own field vocabulary (text, number, yes-no, date, one of a list, table). An automation's AI step takes its outgoing fields from here |
 | May use | The three grants below |
 
@@ -100,7 +98,7 @@ could not follow it. Deploying a managed skill does not notify the GitHub sync.
 
 Skills are not browsed, installed, published publicly, forked or versioned. Nothing in the product ships a curated skill catalogue, and there is no public submission flow. You write a skill, or you let the AI draft one and edit it.
 
-The only marketplaces in the product today are **Modules → Marketplace** (super-admin) and the **Catalogue** tab in [Solutions](Solutions). To move a skill between installs, package it in a Solution.
+The marketplaces in the product are for other things: **Modules → Marketplace** (super-admin), the MCP library, and the **Catalogue** tab in [Solutions](Solutions). To move a skill between installs, package it in a Solution.
 
 ## Skills vs agents
 

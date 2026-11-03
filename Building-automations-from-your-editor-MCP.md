@@ -29,16 +29,17 @@ mounted and the module is never loaded, so `/mcp/automations` simply does not
 exist.
 
 Then create a token for the user whose automations you want to edit. In Bee Flow
-open **Settings → MCP tokens**, give the token a name, tick the `automations`
-server (and a level: *read* lists and inspects, *write* builds), and optionally
-restrict it to specific tools, to a list of IP ranges, or give it an expiry. The
+open **Settings → Security → MCP tokens** and choose **Create token**. Give the token a name, switch on the
+**Automations** server and set a level (**Read only** lists and inspects, **Read and write** builds). Optionally
+restrict it to specific tools, to a list of IP addresses or ranges, or give it an expiry. A separate
+option, **May start automation runs**, lets the client start runs of automations you already activated (it needs read and write). The
 token is shown **once**; revoke it from the same list. Several named tokens can
 exist side by side, so each editor or CI job gets its own and can be revoked on
 its own.
 
 The older single token from `scripts/mint-mcp-token.js --email you@example.com`
 still works (it is what the mobile app and the Nextcloud assistant use). It has
-full access to the three surfaces and is labelled *legacy* in the list. An
+full access to every MCP server and is labelled *legacy* in the list. An
 organisation can [refuse legacy tokens altogether](#organisation-policy).
 
 ## Wiring up Claude Code
@@ -59,13 +60,28 @@ The same tools the in-product builder agent uses — `builder_propose_trigger`,
 `builder_add_switch`, `builder_add_set`, `builder_add_http_request`,
 `builder_add_generate_document`, `builder_add_slide`, `builder_add_presentation`, `builder_update_step`,
 `builder_wire_error_branch`, `builder_request_dry_run`,
-`builder_finalize` and the rest — plus three entry points:
+`builder_finalize` and the rest — plus the entry points, run tools and folder tools below:
 
 | Tool | Purpose |
 | --- | --- |
 | `automations_get_guide` | The trigger catalog, the step vocabulary with every field, the binding kinds and the restricted expression grammar. Call it once at the start of a session. |
 | `automations_list` | The automations this token's user owns. |
 | `automations_create` | A new, empty draft automation. |
+
+### Reading runs, testing and running
+
+| Tool | Purpose |
+| --- | --- |
+| `automations_list_runs` | The runs of one automation, newest first (status, timing, version, trigger kind, error class). Takes `limit`, `status`, `cursor`. |
+| `automations_get_run_steps` | The steps of one run with status, duration and the *shape* of input and output (keys, types, list lengths), never values. |
+| `automations_get_step_output` | One step's output with every value replaced by a typed placeholder; `path` reads part of it. |
+| `automations_list_run_files` | Metadata of the files a run generated, never their content. |
+| `automations_list_form_scenarios` / `automations_dry_run_form_scenario` | List the saved form scenarios of an automation and dry-run it with one (nothing is sent). |
+| `automations_run` | Starts a real run of an automation a person has already activated. Needs a token with **May start automation runs**; an inactive automation is refused. Takes `input`, `wait`, `waitSeconds`. |
+
+The run reads are read-only and protect personal data: values come back as placeholders. `raw: true` returns real text
+only when an organisation admin has allowed raw run data over MCP (off by default), and every such read is audited.
+Fix mappings from the shape, not from values.
 
 ### Folders
 
@@ -135,8 +151,8 @@ more, and never another user's automations.
 
 ## Organisation policy
 
-Org admins set one policy for every MCP endpoint under **Organisation → Security →
-MCP access**: switch MCP off for the whole organisation, allow it only from given
+Org admins set one policy for every MCP endpoint under **Settings → Organisation →
+MCP Access**: switch MCP off for the whole organisation, allow it only from given
 IP ranges (IPv4 and IPv6), limit it to certain roles or named users, and refuse
 legacy tokens. The strictest rule wins: a request must pass the organisation's IP
 list and the token's own. A refused request gets a generic "unauthorised" or

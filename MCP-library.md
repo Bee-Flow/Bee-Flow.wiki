@@ -37,7 +37,7 @@ Open an installed server to switch it off, change its tools or access, replace o
 - **New tools stay off.** When a server adds tools later, they appear under **Check for new tools** but stay switched off until an admin turns them on.
 - **Isolation.** Each call checks again that the server belongs to the caller's organisation, is switched on, and is part of the caller's entitlements.
 - **Audit.** Every install, change and removal is written to the access audit log, with names and counts but never keys.
-- Organisation servers are not yet available in automations (unattended runs).
+- Organisation servers are not available in automations (unattended runs).
 
 ## Server policy (server administrators)
 

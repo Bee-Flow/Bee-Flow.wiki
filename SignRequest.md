@@ -1,49 +1,43 @@
 # SignRequest
 
-[SignRequest](https://signrequest.com) (now part of Box) for legally-binding e-signatures.
+[SignRequest](https://signrequest.com) for legally-binding e-signatures.
 
 ## Setup
 
-1. Get an API token from your SignRequest dashboard.
-2. Set environment:
-   ```bash
-   SIGNREQUEST_API_KEY=<token>
-   ```
-3. Restart server.
+1. In SignRequest, create an API token (SignRequest → API Settings). Note your team subdomain. For testing, use the subdomain of a sandbox team.
+2. In Bee Flow, go to **Settings → Connections → SignRequest**, enter the team subdomain and the API token, and save.
+
+Both values are stored per user and encrypted at rest. Each user connects their own SignRequest team, or uses a connection that someone lent to them.
 
 ## Tools
 
 | Tool | Purpose |
 |------|---------|
-| `signrequest_send` | Send a document for signing. |
-| `signrequest_list_documents` | List recent SignRequests. |
-| `signrequest_get_status` | Check signing status. |
-| `signrequest_cancel` | Cancel a pending signing. |
-| `signrequest_download_signed` | Download the signed PDF. |
+| `signrequest_send_document` | Send a document for signing. Takes a public URL to the file (`fileUrl`) and a list of signers (email, optional name and signing order), with an optional subject, message and sender address. |
+| `signrequest_check_status` | Check the signing status of one document by its UUID: signed, declined or pending. |
+| `signrequest_list_documents` | List recent documents with status, signers and creation date. |
+| `signrequest_cancel` | Cancel a pending sign request, as long as the document is not fully signed. |
+
+Sending a document emails the signers, so the assistant asks for your confirmation first.
 
 ## Typical flow
 
 ```
-nextcloud_read_file → "Contract.pdf"
-signrequest_send → with signers[{email, name}]
-(later) signrequest_get_status → completed
-signrequest_download_signed → signed.pdf
-nextcloud_upload_file → /Contracts/signed-Contract.pdf
+nextcloud_direct_link → public URL of "Contract.pdf"
+signrequest_send_document → with signers[{email, first_name, last_name}]
+(later) signrequest_check_status → signed
 ```
 
 ## Use cases
 
-- "Send the NDA in `/Legal/NDA-acme.pdf` to bob@acme.com for signing."
-- (Automation) On a Deck card moved to `Ready to sign`, send the attached contract.
-
-## Webhooks
-
-SignRequest fires webhooks on completion. Configure the webhook URL to `https://your-host/webhook/signrequest` to receive completion events as automation triggers (Pro+).
+- "Send the NDA to the two signers below for signing, in this order."
+- "Which of my sign requests are still pending?"
+- (Automation) When a Deck card reaches a given stack, send the linked contract.
 
 ## Common errors
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `Unauthorized` | API key invalid | Re-issue. |
-| `Document too large` | >25 MB SignRequest cap | Split or compress. |
-| `Signer email rejected` | Bounced address | Verify recipient. |
+| `Unauthorized` | API token or subdomain wrong | Save the connection again with the right values. |
+| Signer email rejected | Bounced or invalid address | Verify the recipient. |
+| Sender not accepted | `fromEmail` is not a member of the SignRequest team | Use a team member address. |

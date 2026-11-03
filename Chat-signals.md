@@ -16,9 +16,8 @@ optionally, which kinds of personal data it found. The purpose is checking the
 effectiveness of a security measure (GDPR Art. 32(1)(d)). The counts are never used to
 evaluate employees, their performance, absence or health.
 
-Chat signals are **optional and off by default**. They are part of the Compliance Hub
-(the same licence and the same `compliance_hub_gdpr` capability, see
-[Audit & compliance](Audit-and-compliance)). Path: **Compliance → Settings → Chat
+Chat signals are **optional and off by default**. They are part of the Compliance Center
+(Enterprise, see [Audit & compliance](Audit-and-compliance)). Path: **Compliance → Settings → Chat
 signals**, a card of its own below the other settings, with its own Save button.
 
 ## How counting works
@@ -51,7 +50,7 @@ server crash can lose that minute, so the figures say "Counts are approximate."
 | **Direct chat** | Employees and members | Including the Swarm tier and chats shared into a project. Only the web and desktop app count. |
 | **Agent chat** | Members of the agent's own organisation | Someone from another organisation, and a system admin, is never counted in agent chat. |
 | **Embedded agents** | Website visitors | Visitors who chat with an agent embedded on your website. A signed-in user in the embed is not counted. |
-| Notebook chat | | Coming later. Shown disabled. |
+| Notebook chat | | Listed on the card but not selectable. Not counted. |
 
 **Messages between people are never counted**: project team chats, comment threads,
 support conversations, Nextcloud Talk and mail. Neither are these AI surfaces, which
@@ -118,7 +117,7 @@ processing-register entry says so.
 
 Open the figures with **Show the figures** on the card, for the last 30 or 90 days.
 Every time someone opens them, an entry is written to the access log
-(**Compliance → ISO → Sign-in & access log**).
+(**Compliance → Access log**).
 
 So that the figures do not point to individuals:
 
@@ -191,7 +190,7 @@ no organisation, so only direct chat can be counted there.
 
 Switching on, adding a chat type or a kind of data, a longer retention, a different
 legal basis and a wider works-council scope all **count more**. Only an organisation
-admin can do that. A DPO with access to the Compliance Hub can read the card, switch
+admin can do that. A DPO with access to the Compliance Center can read the card, switch
 chat signals off, count less and keep the records up to date.
 
 Counting more while chat signals are on moves the start date forward, and all counting
@@ -241,7 +240,7 @@ People can object to being counted (GDPR Art. 21):
 - **Don't count my messages** (embedded agents). It lasts for that page only. Nothing
   is stored in the browser: no cookie and no local storage.
 
-The mobile app does not show the notice yet, so its messages are not counted at all.
+The mobile app does not show the notice, so its messages are not counted at all.
 
 ## Retention and deleting
 
@@ -276,13 +275,13 @@ the security measures. The card shows the same entry before you save.
 
 ## Licence
 
-Chat signals use the Compliance Hub licence; there is no separate feature. If the
+Chat signals are part of the Compliance Center (Enterprise); there is no separate feature. If the
 licence or the Compliance module lapses, counting and the notice in the chat stop
 together within 30 seconds. Your settings are kept.
 
 ## Where to next
 
-- [Audit & compliance](Audit-and-compliance): the Compliance Hub, its checks and the
+- [Audit & compliance](Audit-and-compliance): the Compliance Center, its checks and the
   evidence chain.
 - [Privacy Shield](Privacy-shield): the detection that decides each
   outcome.

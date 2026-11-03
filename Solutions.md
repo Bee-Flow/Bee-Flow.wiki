@@ -9,12 +9,9 @@ Webpages.
 
 URL: `/app/studio/solutions` · one Solution opens at `/app/studio/solutions/:id`.
 
-**Tier:** Enterprise. The section is gated on `projects`, the same entitlement the
-server puts in front of `/api/projects`. On Community the row stays visible in the
+**Tier:** Enterprise (Solutions and Blueprints). On a lower licence the row stays visible in the
 Studio rail, **disabled with an upgrade hint** — the row is how an organisation learns
-Solutions exist. Packaging on top of that is a *second* Enterprise key,
-`blueprint_packaging`, enforced on each export/publish route (not router-level:
-those routes share a mount with unrelated project routes).
+Solutions exist.
 
 ## The overview
 
@@ -60,7 +57,7 @@ with *"Not while there are things to fix — or while the checks could not be ru
 an unknown result narrows, it never opens the gate.
 
 Publishing is also owner-only: exporting reads every entity in the Solution, including
-other members' apps and automations, so the route is owner-only on top of the licence gate.
+other members' apps and automations, so publishing is owner-only on top of the licence.
 
 ### The version chip
 
@@ -90,9 +87,8 @@ Solution you already have. UAT and Production are **copies of it that live in th
 organisation** (two more projects, named *Solution (UAT)* and *Solution (Production)*),
 and the only way something gets into them is a **deployment** of a **release**.
 
-**Tier:** Enterprise. The stage routes need `blueprint_packaging` on top of `projects`;
-turning on the Production approval gate also needs `approvals`. What keeps a stage that
-already runs operable is deliberately *not* licensed: see [When the licence lapses](#when-the-licence-lapses).
+**Tier:** Enterprise. What keeps a stage that already runs operable is deliberately
+*not* licensed: see [When the licence lapses](#when-the-licence-lapses).
 
 ### Releases and deployments
 

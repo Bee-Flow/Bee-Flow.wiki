@@ -1,30 +1,27 @@
 # Nextcloud — Notifications
 
-Read and dismiss native NC notifications, and (with the right scope) send new ones.
+Read and dismiss native NC notifications, and (as a Nextcloud admin) send new ones.
 
 | | |
 |---|---|
 | Integration ID | `nextcloud-notifications` |
 | Auth | NC session |
 | Required NC app | `notifications` (built-in) |
-| Required scope | `NOTIFICATIONS` |
 | Source | `server/integrations/nextcloudNotificationsTools.js` |
 
 ## Tools
 
 | Tool | Purpose |
 |------|---------|
-| `nextcloud_notifications_list` | List unread notifications. |
-| `nextcloud_notifications_get` | Read one. |
-| `nextcloud_notifications_dismiss` | Mark as read / dismiss. |
-| `nextcloud_notifications_dismiss_all` | Clear all. |
-| `nextcloud_notifications_send` | Send a notification (apps that own the namespace only). |
+| `nextcloud_notifications_list` | List the user's pending notifications. |
+| `nextcloud_notifications_dismiss` | Dismiss one notification by id. |
+| `nextcloud_notifications_dismiss_all` | Dismiss every pending notification. |
+| `nextcloud_notifications_send` | Send a notification to a Nextcloud user (admin only; Nextcloud rejects it from other sessions). Without a user id it goes to the connected user. |
 
 ## Endpoints
 
 ```
 GET    /ocs/v2.php/apps/notifications/api/v2/notifications
-GET    /ocs/v2.php/apps/notifications/api/v2/notifications/{id}
 DELETE /ocs/v2.php/apps/notifications/api/v2/notifications/{id}
 DELETE /ocs/v2.php/apps/notifications/api/v2/notifications
 POST   /ocs/v2.php/apps/notifications/api/v2/admin_notifications/{user}

@@ -1,6 +1,6 @@
 # Privacy shield
 
-The Privacy Shield is the in-tenant filter that scans chat messages (direct, agent and notebook chat) and attachments before they reach the language model. Tool results are scanned too: agent chat tokenises every detected category and removes the categories on your tool block lists; direct and notebook chat remove the block-list categories. Some surfaces are [not covered yet](#not-covered-yet). It's available in **every tier**, including Community.
+The Privacy Shield is the in-tenant filter that scans chat messages (direct, agent and notebook chat) and attachments before they reach the language model. Tool results are scanned too: agent chat tokenises every detected category and removes the categories on your tool block lists; direct and notebook chat remove the block-list categories. Some surfaces are [not covered yet](#not-covered-yet). Detecting and blocking personal data is available on **every licence**, including Free. Tokenising (placeholders), Your own data types, the Web Search Guard and privacy steps in automations need Pro or higher.
 
 ![Privacy Shield replacing personal data with placeholders in a chat](images/privacy-shield.png)
 
@@ -35,7 +35,7 @@ the agent fetched).
 | ApiKeyOrSecret | `sk-…`, `AKIA…`, `ghp_…`, long hex secrets |
 
 Categories are enabled per organisation; the full list is available on every
-tier, including Community.
+licence, including Free.
 
 ## How detection works
 
@@ -79,7 +79,7 @@ number in a short message with little surrounding context can score around 0.5.
 | Action | Behaviour |
 |--------|-----------|
 | **Block** (default) | The message is not sent; the user is told which categories were found. |
-| **Tokenize** *(Enterprise)* | Each value is replaced with a placeholder such as `[email_1]` before the prompt leaves your tenant, and restored in the reply. The model never sees the real value. |
+| **Tokenize** *(Pro and higher)* | Each value is replaced with a placeholder such as `[email_1]` before the prompt leaves your tenant, and restored in the reply. The model never sees the real value. |
 
 ## If detection is unavailable
 
@@ -118,6 +118,20 @@ Where tool block lists apply, they still apply there.
 - AI chat components in App Studio apps
 - AI on publicly shared and previewed web pages
 
+## The admin panes
+
+The Privacy Shield editor (Settings → Organisation → Privacy) has these sections:
+
+| Section | What it holds |
+|---------|---------------|
+| **Overview** | A summary of the current posture: whether the detection service is running, how many kinds of data are covered, how strict detection is, what happens on a detection, and whether automations are covered ("Also protect automations"). |
+| **What we look for** | The matrix of data kinds, the sensitivity (confidence) setting, and *Your own words and exceptions*: a **Never hide these** list that is always left visible (matched exactly, ignoring case, spaces and punctuation) and an option to always allow well-known companies. |
+| **What happens** | What to do when something is found: replace it with placeholders, or do not send the message. Also the option "Let people see what was sent to the AI". |
+| **Leaving your org** | One more check before a model outside your organisation, and which kinds a connected app or tool may never carry out (Gmail, Drive, web search). |
+| **What happened** | Activity: what the shield caught, and where your data went (see below). |
+
+The extra check before an outside model can **Ask** (show what was found and let the person hide it, send anyway or cancel), **Hide it** automatically, or **Do not send**.
+
 ## Org-level config fields
 
 | Field | Default | What it controls |
@@ -126,11 +140,11 @@ Where tool block lists apply, they still apply there.
 | `piiDetectionEnabled` | `true` | Run PII detection on prompts and tool results. |
 | `piiDetectionCategories` | all 21 | Which categories are active. Empty means all. |
 | `piiDetectionConfidenceThreshold` | `0.7` | Min confidence (0–1). |
-| `piiDetectionAction` | `block` | `block` or `tokenize` (tokenize is Enterprise). |
+| `piiDetectionAction` | `block` | `block` or `tokenize` (tokenize needs Pro or higher; on a lower licence messages are stopped instead). |
 | `piiFailureMode` | `fail_closed` | What to do when detection is unavailable. Server-side only — deliberately not exposed in the UI, because the safe value is the one you want. |
 | `showRawPayload` | `false` | Emit tokenised prompt + token map as SSE events for transparency (debug). |
 | `euModeEnabled` | `false` | GDPR-aware data handling (logs minimised). |
-| `webSearchGuardEnabled` | `false` | Apply PII filter to web-search results before injection. Needs the web-search guard licence feature. |
+| `webSearchGuardEnabled` | `false` | Apply PII filter to web-search results before injection. Needs Pro or higher. |
 | `customDataTypes` | `[]` | Your own kinds of data (see [Your own data](#your-own-data)). Each one is switched on by its id in `piiDetectionCategories` and the two tool lists. |
 | `customSensitiveTerms` | `[]` | The old list of your own words and patterns. Kept for one release as a copy of your own words and fixed formats; edit them under Your own data instead. |
 
@@ -165,7 +179,7 @@ The chat UI shows a small **shield** indicator next to each message that contain
 
 ## Your own data
 
-*Enterprise.* The built-in kinds cover names, addresses, bank details and so on.
+*Pro and higher.* The built-in kinds cover names, addresses, bank details and so on.
 Your organisation also has data of its own that is just as private: project
 code names, customer or contract numbers, internal product names. You add
 these under **Settings → Organisation → Privacy → Your own data**, and the
@@ -225,12 +239,12 @@ sentences are stored encrypted and only administrators can read them.
 
 "Add to the list" puts the type on the list; press **Save** to switch it on.
 
-### On a Community licence
+### On a Free or Starter licence
 
 Words and patterns added under the old "Always hide these" list were moved into
 Your own data as types marked "From your old list". They keep being hidden. On a
-Community licence you can see them and remove them, but adding or changing a
-type needs Enterprise.
+Free or Starter licence you can see them and remove them, but adding or changing a
+type needs Pro or higher.
 
 ## Where your data went: how the location is determined
 

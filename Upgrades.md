@@ -12,13 +12,14 @@ A release covers the **whole stack**: it is the unit you upgrade to, and `latest
 point at it. Images are built per service, so a service that did not change in a release keeps its
 existing build — the version names the release an image ships in, not a rebuild of every image.
 Releases are listed on the
-[GitHub Releases page](https://github.com/Bee-Flow/Bee-Flow/releases) (tags like
-`prod-2026.08.19-918` — the release date plus a build number). There are **no semver image tags**.
+[GitHub Releases page](https://github.com/Bee-Flow/Bee-Flow/releases). Their tags are date-based
+(for example `v2026.11.02.5`: the release date plus a counter; older releases were named
+`prod-2026.08.19-918`). There are **no semver image tags**.
 
 | Registry | Tags per release |
 |----------|------------------|
-| `ghcr.io/bee-flow` (canonical) | `latest` and `prod` (always the current release) + an immutable `sha-<full commit>` on each image the release built |
-| `docker.io/beeflowapp` ([mirror](Docker-Hub)) | `latest` (moves) + an immutable `2026.08.19-918`-style version tag |
+| `ghcr.io/bee-flow` (canonical) | `latest` and `prod` (always the current release) + the release tag itself (for example `v2026.11.02.5`) on every image the release ships. Releases cut through the staged release route also carry an immutable `sha-<full commit>`. |
+| `docker.io/beeflowapp` ([mirror](Docker-Hub)) | `latest` (moves) + the release tag, without a `prod-` prefix if it had one |
 
 `dev` and `dev-sha-<commit>` tags also exist on GHCR — those are continuous development builds
 from every merge, not releases. Don't run them in production.
@@ -31,7 +32,7 @@ Two rules follow from how releases are cut:
   supported.
 - **Pin your version.** With `TAG=latest`, an automation `docker compose pull` can move you to a new
   release at a moment you did not choose — and afterwards "the previous version" is not something
-  you can name. Set `TAG` to an immutable tag and upgrade deliberately.
+  you can name. Set `TAG` to a release tag and upgrade deliberately.
 
 ## Before you upgrade
 
@@ -39,7 +40,8 @@ Two rules follow from how releases are cut:
    skipping over. Manual steps (rare) are listed there with their exact commands; they do not run
    themselves.
 2. **Note what you are running now**, so rollback is a known destination rather than a guess:
-   the `TAG` value in your `.env`, or — if you run `latest` — the digest:
+   the `TAG` value in your `.env`, or — if you run `latest` — the digest (`./selfhost.sh --upgrade`
+   prints both for you):
 
    ```bash
    docker inspect --format '{{index .RepoDigests 0}}' ghcr.io/bee-flow/server:latest
@@ -68,23 +70,22 @@ Two rules follow from how releases are cut:
 **1. Pick the version** and set it in `.env`:
 
 ```bash
-# .env — GHCR (canonical):
-TAG=sha-<full commit from the release notes>
-# or, pulling from Docker Hub:
+# .env — GHCR (canonical), the tag of the release on the GitHub Releases page:
+TAG=v2026.11.02.5
+# or, pulling from Docker Hub (the same tag):
 # REGISTRY=docker.io/beeflowapp
-# TAG=2026.09.02-931
+# TAG=v2026.11.02.5
 ```
 
 > [!CAUTION]
 > **`sha-` tags exist per built image**
 >
-> Builds are per service: an image that did not change in a release is not rebuilt, and then has no
-> `sha-` tag at that release's commit — a pinned pull for it fails with *manifest unknown*. A normal
-> release builds the server and web UI together, so the pin above works for the `core` profile.
-> Running more profiles? Pin the [Docker Hub version tag](Docker-Hub#tags) if everything you run
-> is published there (`server`, `agent-hub`, `guard`); otherwise stay on `prod` and record the
-> digests you are running ([Before you upgrade](#before-you-upgrade), step 2) so rollback remains a
-> known destination.
+> A `sha-<full commit>` tag exists only for releases cut through the staged release route, and only
+> on the images that release built: a pinned pull for another image fails with *manifest unknown*.
+> The release tag does not have this problem, because it is written on every image the release
+> ships. If an image you run has no tag you can pin, stay on `prod` for it and record the digests
+> you are running ([Before you upgrade](#before-you-upgrade), step 2) so rollback remains a known
+> destination.
 
 **2. Pull and recreate the whole stack**, with every profile you run:
 
@@ -114,11 +115,16 @@ docker compose -f docker-compose.from-registry.yml --profile core up -d
 > components fail to run.
 
 Add each extra profile you use (`--profile guard`, `--profile classify`, …) to **both** commands.
-If you installed with `./selfhost.sh`, re-running it does the same pull + up for your `PROFILES`
-and leaves your `.env` untouched:
+
+If you installed with `./selfhost.sh`, it does all of this for you with `--upgrade`. It uses the
+`TAG` and the saved `PROFILES` from `.env` (an explicit `PROFILES="…"` on the command line wins),
+shows the current image and digest, warns when `TAG` is a moving tag (`latest`, `prod`, `dev`),
+pulls first (a failed pull leaves the running stack untouched), recreates the containers, waits for
+the server to report healthy, runs the migrations and checks the schema. If a step fails it prints
+the rollback steps. It is safe to run again:
 
 ```bash
-PROFILES="core guard" ./selfhost.sh
+./selfhost.sh --upgrade
 ```
 
 **3. Migrations run at server start.** The server brings its schema up to date every time it
@@ -145,7 +151,7 @@ curl -s http://127.0.0.1:3001/api/health          # {"status":"ok", ..., "appVer
 curl -s http://127.0.0.1:3001/api/health/schema   # {"ok":true,"schemaReady":true}
 ```
 
-- `appVersion` / `build` is the commit the running server image was built from — compare it with
+- `appVersion` is the commit the running server image was built from — compare it with
   the commit named in the release notes. (Empty means the image predates the build stamp; after an
   upgrade to a current release it should never be empty.)
 - `ok` says the database answered; `schemaReady` says the core tables exist, i.e. the migration
@@ -190,8 +196,8 @@ still apply:
 There is no automatic downgrade. The way back is the previous image version plus, if needed, the
 backup you took:
 
-1. Set `TAG` back to the previous immutable tag (the `sha-<commit>` from the previous release
-   notes, or the previous version tag on Docker Hub) and run the same `pull` + `up -d` as above.
+1. Set `TAG` back to the previous release tag (or the digest you noted) and run the same `pull` +
+   `up -d` as above, or `./selfhost.sh` with your `PROFILES`.
 2. Schema changes are additive, so the database usually needs no action — an older server ignores
    tables and columns it does not know. Rows written by the newer version (and its config values)
    stay behind; that is expected.

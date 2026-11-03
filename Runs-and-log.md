@@ -7,9 +7,7 @@ URL: `/app/studio/runs`. A single run is deep-linked with **`?run=<id>`** on tha
 address (and `?step=<id>` inside it) — a query string, not a path segment, so one
 address shape covers "the log" and "this run inside it".
 
-**Tier:** Community. The section is gated on `automations` — the same mount as
-Automations, Datatables and Forms — and `automations` is part of the free Community
-core.
+**Tier:** Free and up, the same as Automations, Datatables and Forms.
 
 This is the only Studio section that is **about the past**. It has no *New* action (you
 cannot make a run; you make an automation and it runs) and no colour of its own in the
@@ -52,12 +50,12 @@ The scope switch is the point of the screen.
 
 ## The table
 
-Seven columns: **Outcome**, **What ran**, **What happened**, **Started**, **Took**,
-**Started by**, and the row actions.
+Columns: **Outcome**, **What ran**, **What happened**, **Steps**, **Started**, **Took**,
+**Started by**, and the row actions (the wider ones appear on wider screens).
 
 Filters above it:
 
-- **Outcome chips** — All · Success · Failures · Running · Awaiting · Stopped.
+- **Outcome chips** — All · Finished · Failed · Running · Waiting for someone · Stopped.
 - **Range** — 24h · 7d · 30d · All.
 - **Live runs / Tests only / Live runs and tests.**
 - **Filter by trigger**, **filter by automation**, and a box to **paste a run link or

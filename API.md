@@ -20,23 +20,23 @@ Paths are given in full, from the base URL. Not everything sits under `/api`: si
 
 ## Versioning
 
-Pre-1.0. The API is **not** versioned by URL prefix. Breaking changes will be:
+The API is **not** versioned by URL prefix. Releases are dated (for example `v2026.11.02.5`), and the notes of each release are on GitHub Releases. Breaking changes are:
 
 - Announced in the release notes 30 days before they ship.
 - Tagged with the new server version that drops the old behaviour.
-- Held to a minimum during 0.x — most non-breaking additions follow.
+- Held to a minimum; most changes are additions.
 
-If you need a version pin: pin the **server image** to an immutable tag in your deploy (e.g. `ghcr.io/bee-flow/server:sha-<commit>` — see [Self-hosting → Upgrades](Upgrades)). A pinned image speaks the same protocol forever.
+If you need a version pin: pin the **server image** to an immutable tag in your deploy (e.g. `ghcr.io/bee-flow/server:sha-<full commit>`, see [Self-hosting → Upgrades](Upgrades)). A pinned image speaks the same protocol forever.
 
 ## Deprecation policy
 
-Endpoints marked `Deprecated` in this docs site continue to work for at least 6 months from the deprecation announcement, and are removed in the first major version after the sunset date. Watch the release notes for headlines.
+An endpoint announced as deprecated in the release notes continues to work for at least 6 months from the deprecation announcement before it is removed. Watch the release notes for headlines.
 
 ## Error format
 
 Errors are JSON. `error` is a message written for the caller; `correlationId` is the id to quote
 when you ask for help (it matches the server log). `code` and `details` are present when the route
-raised a typed error:
+raised a typed error (an `HttpError`):
 
 ```json
 {

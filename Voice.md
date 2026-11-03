@@ -1,26 +1,28 @@
 # Voice
 
 > [!WARNING]
-> **Pro tier feature**
+> **Starter tier feature**
 >
-> Requires a Pro or higher licence key.
+> Voice chat requires a Starter or higher licence key.
 
-Bee Flow supports natural full-duplex voice conversations. You speak; the assistant speaks back; either side can interrupt.
+Bee Flow supports natural voice conversations. You speak; the assistant speaks back; either side can interrupt. Voice chat is marked **Beta** in the interface.
 
-## Two modes
+## Voice mode and dictation
 
 | Mode | UX |
 |------|----|
-| **Push-to-talk** | Click & hold the microphone in the chat composer. Release to send. The transcript is submitted as the next message. |
-| **Voice call** | Click **Voice call** in the chat header. The microphone stays open. The assistant detects when you stop and replies; you can interrupt mid-reply. |
+| **Voice mode** | Open **+** (Message tools) in the chat composer and pick **Voice mode**, or leave the box empty with nothing attached and use the round microphone button (*Start voice chat*). The microphone stays open. The assistant detects when you stop speaking and replies; you can interrupt mid-reply. Finished turns appear in the thread as normal chat messages. Exit with **Exit voice mode**. |
+| **Dictation** | The microphone beside the composer (*Dictate*) records, and on the second click inserts the transcribed text into the box. It runs on your own server (NPU Whisper, with an in-process CPU model as fallback) and sends nothing to a cloud speech service. |
 
-Voice call is the more interesting mode — most users land here after trying push-to-talk.
+There is no press-and-hold mode in voice mode: the microphone is hot as soon as the session connects.
 
-## Voice call state machine
+Voice mode is offered only when your licence includes it, the user is an administrator or has the `voice_chat` beta feature, and an administrator has configured a Mistral API key on the server. Without the key, the voice button does not appear.
+
+## Voice mode state machine
 
 ```
        ┌──────────┐
-       │  IDLE    │  (after clicking "Voice call", before first speech)
+       │  IDLE    │  (after connecting, before first speech)
        └────┬─────┘
             │ speech detected (energy > threshold)
             ▼
@@ -44,7 +46,7 @@ Voice call is the more interesting mode — most users land here after trying pu
 
 ## Voice Activity Detection (VAD)
 
-The VAD is energy-based, with hysteresis to prevent oscillation:
+The VAD runs in the browser. It is energy-based, with hysteresis to prevent oscillation:
 
 | Constant | Default | Purpose |
 |----------|--------:|---------|
@@ -56,69 +58,48 @@ The VAD is energy-based, with hysteresis to prevent oscillation:
 | `VAD_FFT_SIZE` | 1024 | Audio analysis block size |
 | `VAD_POLL_MS` | 50 | Evaluate energy 20× per second |
 
-These tune well for typical office environments. In noisier rooms, raise `VAD_SPEECH_RMS`. With high-quality directional mics, lower it.
+These are constants in the client code, not settings.
 
 ## Barge-in
 
-While the assistant speaks, the mic stays open. If the user starts speaking (energy spike), playback is interrupted immediately and a new turn begins. This simulates natural phone-conversation flow.
+While the assistant speaks, the mic stays open. If the user starts speaking (energy spike), playback is interrupted immediately and a new turn begins.
 
 ## Provider routing
 
 | Direction | Provider | Notes |
 |-----------|----------|-------|
-| Speech → text (STT) | **Voxtral** (default) | Multilingual. Returns detected language with each turn. |
-| | Deepgram (`DEEPGRAM_API_KEY`) | Alternative if you don't want Voxtral. |
-| | Mistral Transcription (`MISTRAL_TRANSCRIPTION_KEY`) | EU-region option. |
-| Text → speech (TTS) | **Voxtral** (default) | Streams chunks for low first-byte latency. |
-| | ElevenLabs (`ELEVENLABS_API_KEY`) | Higher voice fidelity, more languages. |
-| Local STT | Whisper (`OLLAMA_BASE_URL` + a Whisper model) | Fully offline option. |
+| Speech → text (STT) | **Voxtral** (Mistral) | Multilingual. Returns the detected language with each turn. Uses the Mistral API key configured on the server. |
+| Text → speech (TTS) | **Voxtral** (default) | Used when a Mistral key is set. |
+| | ElevenLabs | Used when the Voxtral call fails, or when only an ElevenLabs key is set. |
 
-Switch provider in **Settings → Organisation → Voice**. Per-user voice (e.g. one Talk room uses a Dutch voice, another an English voice) is on the roadmap.
+A turn is limited to 25 MB of audio and 3 tool-call rounds; a session times out after 15 minutes.
 
 ## Sticky language
 
-The first turn's detected language is cached as `stickyLanguageRef` for the session. Short utterances ("yes", "no") are notoriously hard to language-detect; sticking to the previous language prevents jarring mid-call language flips.
+The first confirmed language of a session is kept for the rest of the session. Short utterances ("yes", "no") are hard to language-detect; sticking to the first language prevents mid-call language flips.
 
 ## Browser support
 
-Requires `getUserMedia` (WebRTC) and the Web Audio API:
-
-| Browser | Support |
-|---------|:-------:|
-| Chrome 80+ | ✅ |
-| Edge 80+ | ✅ |
-| Firefox 75+ | ✅ |
-| Safari 14+ | ✅ |
-| Mobile Safari (iOS 14+) | ✅ |
-| Mobile Chrome (Android) | ✅ |
-
-The first time the user clicks **Voice call**, the browser asks for microphone permission. If denied, the button shows a permission-error tooltip.
+Requires `getUserMedia` and the Web Audio API, which current versions of Chrome, Edge, Firefox and Safari (desktop and mobile) provide. The first time you start voice mode, the browser asks for microphone permission.
 
 ## Latency
 
-Typical end-to-end latency from end-of-utterance to first audio chunk:
-
-| Layer | Time |
-|-------|------|
-| STT | 200–400 ms |
-| LLM first token | 300–800 ms (model-dependent) |
-| TTS first chunk | 150–300 ms |
-| **Total** | **0.7 – 1.5 s** |
-
-The `THINKING` state shows a spinning bee animation so the user has feedback during the gap.
+Typical latency from end-of-utterance to first audio is around one second; it depends on the model and the speech provider. The `THINKING` state shows a status line while you wait.
 
 ## Privacy
 
-The Privacy Shield runs on the **transcribed text** before it reaches the model — exactly the same as text chat. Voice inputs are not retained beyond session lifetime unless you explicitly enable **conversation history** for voice calls (off by default).
+Audio goes to the speech provider (Voxtral, and ElevenLabs when it is used for the reply) and never to the language model: the model only receives the transcript. The recording is held in memory for the turn and not stored.
 
-Audio bytes never hit the LLM provider — only transcripts do.
+Voice transcripts are [not scanned by the Privacy Shield](Privacy-shield#not-covered-yet). The Shield's tool block lists do apply to the tool calls the assistant makes during a voice turn.
+
+Destructive actions (create, send, modify, delete) are confirmed by voice first: the assistant announces what it intends to do and waits for a spoken "yes".
 
 ## Server endpoint
 
-Internally the SPA POSTs to `/ai/voice/turn` with the recorded blob and recent message history. The server orchestrates STT → guardrails → agent → TTS and streams back.
+The browser POSTs the recorded audio and recent message history to `/ai/voice/turn` (after `POST /ai/voice/session`). The server runs speech-to-text, the agent with its tools, then text-to-speech, and streams the result back as Server-Sent Events. `GET /ai/voice/availability` tells the UI whether voice is configured.
 
 ## Where to next
 
 - [Voice profiles](Voice-profiles-automatic-speaker-recognition) — recognising *who* is speaking in Meeting Notes, not just what was said.
-- [Privacy shield](Privacy-shield) — what's redacted from voice transcripts.
-- [API → Streaming (SSE)](Streaming-SSE) — same event protocol used for voice TTS chunks.
+- [Privacy shield](Privacy-shield) — what is and is not filtered.
+- [API → Streaming (SSE)](Streaming-SSE) — the event protocol.

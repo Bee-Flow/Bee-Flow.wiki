@@ -13,10 +13,10 @@ Get and set the user's availability and custom status message.
 
 | Tool | Purpose |
 |------|---------|
-| `nextcloud_status_get` | Get the user's current status. |
-| `nextcloud_status_set` | Set status type + custom message + emoji. |
-| `nextcloud_status_clear` | Clear the custom message. |
-| `nextcloud_status_set_predefined` | Set a predefined status (`vacationing`, `commuting`, etc.). |
+| `nextcloud_status_get` | Get the current status: availability, custom message, emoji and when it clears. |
+| `nextcloud_status_set` | Set availability, message, emoji and/or a clear-at time. |
+| `nextcloud_status_clear` | Clear the custom message and emoji (availability is kept). |
+| `nextcloud_status_set_predefined` | Set a predefined status (meeting, commuting, sick, vacationing, remote-work); the Nextcloud server defines the list. |
 
 ## Status types
 
@@ -26,6 +26,7 @@ Get and set the user's availability and custom status message.
 | `away` | Yellow dot |
 | `dnd` | Red dot, suppresses notifications |
 | `invisible` | Grey dot |
+| `busy` | Busy |
 | `offline` | Grey, no presence |
 
 ## Endpoints

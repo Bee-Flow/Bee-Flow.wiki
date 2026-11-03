@@ -10,9 +10,9 @@ There are three common ways to run Bee Flow:
 
 | Page | What it covers |
 |------|----------------|
-| [I have a Nextcloud](Install-on-Nextcloud) | Install Bee Flow from the App Store. Sign-in with your Nextcloud account. No second password. |
-| [I want to self-host standalone](Docker-Compose) | Run the server in Docker, point a frontend at it. Community tier is free. |
-| [I just want to try it](https://beeflow.nl/app) | Sign up for the hosted SaaS. Free Community tier, no credit card. |
+| [I have a Nextcloud](Install-on-Nextcloud) | Install Bee Flow from the App Store and sign in with your Nextcloud account. No second password. |
+| [I want to self-host standalone](Docker-Compose) | Run the whole stack in Docker with `./selfhost.sh`. The Free tier needs no licence key. |
+| [I just want to try it](https://beeflow.nl/app) | Sign up for the hosted SaaS and start on the Free tier. |
 
 ### Once your server is running
 
@@ -33,35 +33,29 @@ The workspace runs in any browser. There are also two clients that connect to it
 | **RAM** | 2 GB (server) + 1 GB (Postgres) | 4 GB + 2 GB |
 | **Disk** | 5 GB | 20 GB + KB storage |
 | **OS** | Linux x86_64 / arm64 | Ubuntu 22.04 / Debian 12 |
-| **Postgres** | 16+ | 16 |
-| **Redis** | optional | 7+ for >1 server replica |
+| **Postgres** | 15+ with pgvector | 15 (the Compose stack ships `pgvector/pgvector:pg15`) |
+| **Redis** | optional | 7+ for >1 server replica (the Compose stack ships Redis 7.4) |
 
 The server is stateless when Redis is configured — scale by running more replicas behind a load balancer. Without Redis, sessions are server-local.
 
 ### Supported Nextcloud versions
 
-| Nextcloud | Supported | Notes |
-|-----------|:---------:|-------|
-| 31.x | ✅ | Stable. |
-| 32.x | ✅ | Stable. |
-| 33.0.0 | ⚠️ | AppAPI ships a broken `EventsListenerController`. Bee Flow detects this and continues without event subscriptions; user/group changes won't auto-sync until 33.0.1+. |
-| 33.0.1+ | ✅ | Stable. |
-| 34.x | ✅ | Stable. |
-| 30.x or older | ❌ | Not supported — AppAPI prerequisites are missing. |
+The connector supports Nextcloud **32 to 35**. Nextcloud 31 and older are not supported.
 
 ### Supported model providers
 
-You need at least one configured. They are optional layered — the same agent can call any of them.
+You need at least one configured. Provider keys are entered in the app, under **Admin → AI Config** (not through environment variables), and the same agent can use any of them.
 
-| Provider | Env var | Notes |
-|----------|---------|-------|
-| Anthropic | `ANTHROPIC_API_KEY` | Recommended default. Claude 4.x family. |
-| OpenAI | `OPENAI_API_KEY` | GPT-4.x, GPT-5 once available. |
-| Mistral | `MISTRAL_API_KEY` | Open-weight + hosted. |
-| Azure OpenAI | `AZURE_OPENAI_ENDPOINT` + `AZURE_OPENAI_KEY` | EU-region deployments. |
-| Voxtral | `VOXTRAL_API_KEY` | Voice (STT + TTS). |
-| ElevenLabs | `ELEVENLABS_API_KEY` | TTS, music, sound effects. |
-| Ollama / local | `OLLAMA_BASE_URL` | Self-hosted; for fully offline mode. |
+| Provider | Notes |
+|----------|-------|
+| Anthropic | Claude models. |
+| OpenAI | |
+| Google | Gemini, directly or through Vertex AI. |
+| Mistral | |
+| Azure OpenAI | EU-region deployments. |
+| Scaleway | Generative APIs, hosted in the EU. |
+| EU GPT | |
+| Self-hosted runtimes | Ollama, vLLM, llama.cpp, LM Studio, SGLang and other OpenAI-compatible endpoints; for fully offline use. |
 
 ### Network egress
 
@@ -70,18 +64,18 @@ The server reaches out to:
 - the model providers above (HTTPS 443)
 - `api.github.com` and `ghcr.io` (only at install + update time)
 - OAuth providers you enable (Google, Microsoft, GitHub, …)
-- Optional: `https://license.beeflow.nl` for licence validation refresh (Pro+)
+- Optional: a licence refresh endpoint, only if you set `LICENSE_REFRESH_URL`; without it the signed licence key is checked offline
 
 There are no inbound webhooks required from the public internet — the server can sit behind a reverse proxy on a private network.
 
 ### What you'll need
 
-- **For Nextcloud install**: admin permissions on the NC instance, AppAPI enabled, a deployment daemon (HaRP or `manual-install`), outbound access to `ghcr.io`.
+- **For Nextcloud install**: admin permissions on the NC instance, AppAPI enabled, a deployment daemon (HaRP or `docker-install`), outbound access to `ghcr.io`.
 - **For self-hosting**: Docker + Docker Compose (or Kubernetes), a public hostname for OAuth callbacks, at least one model-provider key.
 - **For evaluating**: just a browser at [https://beeflow.nl/app](https://beeflow.nl/app).
 
 ## What's next
 
 - [First-run wizard](First-run-wizard) — what the org admin sees on first launch.
-- [Free vs paid features](Free-vs-paid-features) — what's free, what needs a key.
+- [Free vs paid features](Free-vs-paid-features) — what each licence tier includes.
 - [Licensing](Licensing) — how feature gating works under the hood.

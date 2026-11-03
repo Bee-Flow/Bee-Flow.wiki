@@ -26,7 +26,7 @@ this *before* the connector sees a request:
 |---|---|---|
 | `^/?api/.*`, `^/?auth/.*`, catch-all | `USER` | Requires a signed-in Nextcloud user; AppAPI forwards their uid. A `PUBLIC` catch-all would let anonymous traffic through. |
 | `^/?heartbeat$`, static shell | `PUBLIC` | Lifecycle and assets; no user session exists. |
-| `^/?init$`, `^/?enabled$`, `^/?setup/...` | `ADMIN` | Anything that could disrupt the whole organisation (rotate the tenant key, repoint the server, redeem a pairing code). |
+| `^/?init$`, `^/?enabled$`, `^/?setup/...` | `ADMIN` | Anything that could disrupt the whole organisation (rotate the tenant key, repoint the server, redeem a pairing code). The connector re-checks Nextcloud admin membership itself on the setup routes. |
 | `^/?hooks/.*` | `PUBLIC` + brute-force protection | Delivered by a Nextcloud background job with no session; authenticated by a static header secret, so Nextcloud throttles repeated rejections. |
 | `^/?nc/.*` | `PUBLIC` | The Bee Flow server calling back into Nextcloud; authenticated by HMAC (below), not by a session. |
 
@@ -44,24 +44,23 @@ authenticated this way **bypass CORS, two-factor authentication and rate
 limiting**, and WebDAV/CalDAV accept the same headers (AppAPI registers a Sabre
 auth backend), which is why no app password is needed for files or calendars.
 
-*(An older version of this page described an `EX-APP-USER-ID` header and a
-`<scopes>` block. Neither exists: the header is `AUTHORIZATION-APP-API`, and the
-scopes block was removed from AppAPI.)*
-
 ## 3. Signed callbacks (`/nc/*`)
 
 The Bee Flow server reaches Nextcloud only through the connector's `/nc/*`
 route, signed per request with the org's tenant key:
 
 ```
-message = <unix-ts>\n<REAL-METHOD>\n<decoded-path>\n<nc-uid>\n<sha256(body)>
+message = <unix-ts>\n<REAL-METHOD>\n<path?canonical-query>\n<nc-uid>\n<sha256(body)>\nc1
 header  = X-Beeflow-Sig: <unix-ts>.<hex-hmac-sha256>
 ```
 
 The signature covers the body, so an observed signature cannot be replayed with
 different content; it covers the real method, so a tunnelled WebDAV verb cannot
-be swapped; and it is rejected outside a small clock-skew window. The connector
-fails closed when no tenant key is present and rate-limits signature failures.
+be swapped; it covers the path and query, so it cannot be moved to another
+resource; and it is rejected outside a small clock-skew window (5 minutes by
+default). Only the three path prefixes `/ocs/`, `/remote.php/dav/` and
+`/index.php/apps/` are forwarded, with no `..` segments. The connector fails
+closed when no tenant key is present and rate-limits signature failures.
 Repeated rejections are surfaced in `/setup/diagnostics` — under HaRP a run of
 them can get the calling IP banned, so they are an operational signal, not just
 an auth outcome.
@@ -98,7 +97,7 @@ Properties that make it auditable rather than decorative:
 
 ## Org-level controls
 
-In **Admin → Nextcloud integrations** an org admin can:
+In the **Nextcloud integrations** panel under **Settings → Organisation** (see [Nextcloud integrations](Nextcloud-integrations)) an org admin can:
 
 - set which Nextcloud integrations are enabled org-wide, and
 - override per group — disabling specific integrations for a group's members
@@ -124,9 +123,9 @@ most-restrictive-first, so an integration is available only if the org allows it
 | Level | Action | Effect |
 |---|---|---|
 | User | **Settings → Connections → Nextcloud → Revoke all Nextcloud access** | Every Nextcloud integration off for you, immediately. Data already in Bee Flow stays. |
-| Org admin | **Admin → Nextcloud integrations** | Removes an integration for the whole organisation, or for one group. |
+| Org admin | **Nextcloud integrations** panel under **Settings → Organisation** | Removes an integration for the whole organisation, or for one group. |
 | Nextcloud admin | **Apps → Disable Bee Flow** | Stops the connector; the bee icon disappears for everyone. Tenant data is **not** auto-deleted (use the Danger zone). |
-| Nextcloud admin | Rotate the tenant key (**/setup**) | Invalidates every signed callback the Bee Flow server holds. |
+| Nextcloud admin | **Rotate tenant key** on the [setup page](Connect-to-Bee-Flow-Cloud-or-self-hosted#rotate-tenant-key) | The old key stops working at once; callbacks signed with it are rejected. |
 
 ## Audit trail
 
@@ -137,5 +136,7 @@ Nextcloud-side, every OCS/DAV call the connector makes is recorded in
 tail -f data/nextcloud.log | grep '"app":"app_api"' | grep bee_flow
 ```
 
-Bee Flow-side, access-scope changes and tool-level activity are in
+Bee Flow-side, access-scope changes are recorded as audit events, and tool-level
+activity is in the chat's tool-call rows. Audit log export and the Compliance
+Center are Enterprise features; see
 [Admin → Audit & compliance](Audit-and-compliance).

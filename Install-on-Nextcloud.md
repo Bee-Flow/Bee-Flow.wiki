@@ -5,9 +5,9 @@ This page walks an admin through installing the Bee Flow connector via the Nextc
 > [!NOTE]
 > **Requirements**
 >
-> - Nextcloud 31, 32, 33.0.1+, or 34
+> - Nextcloud 32, 33, 34 or 35
 > - [AppAPI](https://apps.nextcloud.com/apps/app_api) installed and enabled
-> - A deployment daemon configured (HaRP **or** `manual-install`)
+> - A deployment daemon configured (HaRP **or** `docker-install`)
 > - Admin permissions on the Nextcloud instance
 > - Outbound HTTPS to `ghcr.io` (image pull) and `server.beeflow.nl` (or your self-hosted Bee Flow server)
 > - Nextcloud served over HTTPS: the embedded Bee Flow sign-in uses the browser's Web Crypto API, which
@@ -33,12 +33,12 @@ AppAPI deploys ExApps as Docker containers. Pick the daemon that matches your Ne
 | **Vanilla Nextcloud** (self-managed bare-metal or VM with Docker) | `docker-install` | See [§2a](#2a-vanilla-nextcloud) below |
 | **Nextcloud All-in-One** (AIO master container) | `docker-install` (auto-configured) | Usually nothing — see [§2b](#2b-nextcloud-all-in-one) |
 | **Behind reverse proxy / NAT** (NC not directly reachable from the public internet) | `docker-install` + `BEEFLOW_NC_PUBLIC_URL` | See [§2c](#2c-behind-reverse-proxy-or-nat) |
-| **Nextcloud 32+, multi-tenant, or heavy chat/streaming use** | **HaRP** (recommended) | See [§2d](#2d-harp-recommended-for-nextcloud-32) |
+| **Heavy chat/streaming use, or any Nextcloud you want to run production-like** | **HaRP** (recommended) | See [§2d](#2d-harp-recommended-for-nextcloud-32) |
 
 > [!TIP]
 > **Which daemon should I pick?**
 >
-> On **Nextcloud 32+, HaRP is the recommended daemon.** With the `docker-install` / Docker-Socket-Proxy daemons, every browser request to Bee Flow is proxied **through the Nextcloud PHP process** — so a busy chat (long-lived streaming responses) plus the burst of requests the app makes on load can saturate Nextcloud's PHP worker pool and cause **some API calls to stall or drop intermittently**. HaRP routes those requests straight to the connector, bypassing PHP, and natively supports streaming. If you see flaky/dropped calls under load, [migrate to HaRP](Troubleshooting#migrate-to-harp).
+> **HaRP is the recommended daemon.** With the `docker-install` / Docker-Socket-Proxy daemons, every browser request to Bee Flow is proxied **through the Nextcloud PHP process** — so a busy chat (long-lived streaming responses) plus the burst of requests the app makes on load can saturate Nextcloud's PHP worker pool and cause **some API calls to stall or drop intermittently**. HaRP routes those requests straight to the connector, bypassing PHP, and natively supports streaming. If you see flaky/dropped calls under load, [migrate to HaRP](Troubleshooting#migrate-to-harp).
 
 ### 2a. Vanilla Nextcloud
 
@@ -107,7 +107,7 @@ If you forget this, the install still completes but user-sync webhooks fail sile
 
 [HaRP](https://github.com/nextcloud/HaRP) (the High-availability Reverse Proxy for AppAPI) is a single container that bundles HAProxy + a Docker-socket proxy + an FRP server. Unlike the `docker-install` daemons, HaRP proxies browser/API traffic **directly to the ExApp container, bypassing the Nextcloud PHP process** — saving Nextcloud resources, supporting streaming/WebSockets, and removing the PHP-worker-pool bottleneck that causes intermittent dropped calls under load. The connector container needs no inbound ports: it dials out to HaRP over an FRP tunnel.
 
-**Requirements:** Nextcloud **32+** and the ability to run the HaRP container alongside Nextcloud.
+**Requirements:** the ability to run the HaRP container alongside Nextcloud.
 
 1. **Run the HaRP container** following the [official HaRP setup](https://github.com/nextcloud/HaRP). You choose an `HP_SHARED_KEY` (a secret the daemon and Nextcloud share) and expose HaRP's HAProxy port (default `8780`) and FRP port (default `8782`).
 
@@ -150,6 +150,12 @@ sudo -u www-data php occ app_api:app:register \
 ```
 
 AppAPI pulls the connector image from `ghcr.io/bee-flow/connector:latest` and starts a container next to your Nextcloud. The first install typically takes **30–60 seconds** end-to-end on a stock VPS.
+
+### Bee Flow Cloud or your own server
+
+By default the connector talks to Bee Flow Cloud (`https://server.beeflow.nl`), which creates a new Bee Flow organisation for your Nextcloud the first time the connector starts. To use your own Bee Flow server instead, open the connector's setup page as a Nextcloud admin (`<your-nextcloud>/index.php/apps/app_api/embedded/bee_flow/setup`) and enter the server's URL, or set `BEEFLOW_API_BASE_URL` on the ExApp. See [Connect to Bee Flow Cloud or self-hosted](Connect-to-Bee-Flow-Cloud-or-self-hosted).
+
+To join a Nextcloud to an organisation that already exists, an organisation admin generates a one-time code under **Settings → Organisation → Nextcloud Sync → Pair a new Nextcloud**, and you set it as `BEEFLOW_PAIRING_CODE` on the connector before its first start. The code lives for 15 minutes and works once.
 
 ## 4. Verify the install
 
@@ -215,21 +221,23 @@ for a template service file.
 >
 > Nextcloud only exposes *some* of its events to webhooks. Files, tags, calendar
 > objects, **Forms** submissions and **Tables** rows are delivered this way.
-> Sharing, Deck and Talk events are not — Nextcloud has no webhook for them — so
+> Deck cards are delivered too, once the Deck app (1.18.0 or newer) is installed.
+> Sharing and Talk events are not — Nextcloud has no webhook for them — so
 > Bee Flow reads those from the activity feed on a polling interval instead.
 > Triggers with no producer at all are labelled in the Automations builder rather
 > than failing silently.
 
 ### Optional apps
 
-Two of the trigger families need their Nextcloud app installed before the
-connector can subscribe to them. Both are optional and skipped cleanly when
+These trigger families need their Nextcloud app installed before the
+connector can subscribe to them. They are optional and skipped cleanly when
 absent (you will see them in the `[Webhooks] … skipped` count above):
 
 | App | Unlocks |
 |---|---|
 | [Forms](https://apps.nextcloud.com/apps/forms) | the `forms.submitted` trigger and the `nextcloud_forms_*` actions |
 | [Tables](https://apps.nextcloud.com/apps/tables) | the `tables.row.*` triggers and the `nextcloud_tables_*` actions |
+| [Deck](https://apps.nextcloud.com/apps/deck) 1.18.0+ | the `deck.card.*` triggers |
 
 [Nextcloud Office](https://apps.nextcloud.com/apps/richdocuments) is likewise
 optional: it backs the "convert to PDF" action, and it is what opens the
@@ -243,9 +251,11 @@ Everything above lets Bee Flow act *on* Nextcloud. This does the reverse: it
 makes Bee Flow's tools and automations callable from Nextcloud's own **Assistant**,
 via the Model Context Protocol.
 
-1. In Bee Flow, open **Settings → Connections → MCP access** and mint a token.
-   It is shown once — Bee Flow stores only a hash-equivalent, so it cannot be
-   displayed again. Minting a new one revokes the old.
+1. In Bee Flow, open **Settings → Security → MCP tokens**, choose **Create
+   token**, give it a name and switch on the **Integrations** server. The token
+   is shown once and cannot be looked up later. Each token can be revoked on its
+   own. If your organisation restricts MCP under **Settings → Organisation → MCP
+   access**, you may not be able to create one.
 2. In Nextcloud, go to **Administration settings → Artificial intelligence →
    Context Agent → MCP Config** and add:
 
@@ -287,13 +297,12 @@ there is nothing to configure. Check it took:
 **Administration settings → Artificial intelligence** — Bee Flow appears in the
 provider dropdown for the text task types (summary, headline, topics, proofread,
 reformulate, simplify, formalise, improve, translate, and free-form prompts).
-Select it for the ones you want.
+Select it for the ones you want. It also registers as **Bee Flow (agent)**, which
+is what makes the Assistant's agent mode available.
 
 What this gets you: those features now run on your organisation's own model
 choice, through Bee Flow's Privacy Shield, in the region you host in — rather
-than a third-party endpoint. Nextcloud's own Ethical AI Rating scores the
-OpenAI integration **Red** (closed model, closed weights, closed training data);
-this is the alternative that keeps the data where you put it.
+than a third-party endpoint.
 
 > [!NOTE]
 > **What is not registered**
@@ -306,13 +315,9 @@ this is the alternative that keeps the data where you put it.
 > it and the feature would break. Use the Bee Flow meeting-notes pipeline for
 > recordings in the meantime.
 
-## 5. First-time consent
+## 5. First-time admin wizard
 
-The first time **each user** opens Bee Flow they see a privacy-disclosure modal. Read, then **I agree — start Bee Flow**. Acceptance is recorded server-side so the modal never reappears for that user (unless the consent text version changes).
-
-## 6. First-time admin wizard
-
-The first time the **organisation admin** opens Bee Flow, a 4-step wizard runs covering user-sync mode, default integrations, privacy shield level, and an optional licence key. Other users see a "Setup in progress" screen until the admin finishes.
+The first time the **organisation admin** opens Bee Flow, a 5-step wizard runs covering organisation details, Nextcloud user sync and Privacy Shield. Other users see a "Setup in progress" screen until the admin finishes.
 
 [Continue: First-run wizard walk-through →](First-run-wizard)
 
@@ -337,7 +342,7 @@ sudo -u www-data php occ app_api:app:update bee_flow
 sudo -u www-data php occ app_api:app:unregister bee_flow
 ```
 
-This stops the container, removes it, and cleans up the AppAPI registration. The Bee Flow tenant is **not** deleted automatically — your data on the Bee Flow server (or hosted SaaS) stays until you delete the organisation explicitly via **Settings → Organisation → Danger zone**.
+This stops the container, removes it, and cleans up the AppAPI registration. The Bee Flow tenant is **not** deleted automatically — your data on the Bee Flow server (or hosted SaaS) stays where it is.
 
 ## Troubleshooting
 

@@ -1,78 +1,60 @@
 # First-run wizard
 
-The first time an organisation admin opens Bee Flow, a 4-step onboarding wizard runs. It saves the org's first sane defaults so other users land on a working chat instead of an empty config screen.
+The first time an organisation admin opens Bee Flow from Nextcloud, a 5-step setup wizard runs. It saves the organisation's first defaults so other users land on a working chat instead of an empty config screen. Until the admin finishes it, other users see a "Setup in progress" screen.
 
 If you reach a step that doesn't match what you see in the UI, your version is newer than this page — the field meanings still apply.
 
-## Step 1 — User sync mode
+## Step 1 — Welcome
+
+Confirms the organisation and the administrator account the wizard is configuring. No input is needed.
+
+## Step 2 — Organisation details
+
+Tell Bee Flow about your organisation. Fields are pre-filled with what Nextcloud already knows; only the **Organisation name** is required. The rest is optional and editable later:
+
+- Billing email
+- Tagline
+- Phone and website
+- Address
+- Chamber of Commerce (KVK) number and VAT number
+
+## Step 3 — Nextcloud user sync
 
 Choose which Nextcloud users get a Bee Flow account.
 
 | Mode | Behaviour | When to pick |
 |------|-----------|--------------|
-| **All users** | Every NC user is mirrored as a Bee Flow user immediately, and stays in sync as users are added/removed. | Smaller teams; you want everyone in scope by default. |
-| **Specific groups** | Only members of selected groups (e.g. `bee-flow-users`, `staff`) get an account. | Larger orgs; you want to opt-in groups gradually. |
-| **Manual** | No NC users are auto-mirrored. Admin invites users by hand. | Pilot installs; tightly controlled rollouts. |
+| **Everyone in Nextcloud** | Every Nextcloud user gets a Bee Flow account when they first click the icon, and stays in sync as users are added or removed. | Smaller teams; you want everyone in scope by default. |
+| **Only specific groups** | Only members of the groups you pick (at least one) are mirrored. | Larger organisations; you want to opt in groups gradually. |
+| **Manual only** | Nobody is mirrored automatically. You invite people one by one in the admin area. | Pilot installs; tightly controlled rollouts. |
 
-The mode controls **initial sync** + ongoing **webhook-triggered sync** from Nextcloud user/group events. You can change it later under **Settings → Organisation → User sync**.
+Two more settings sit on the same step:
 
-What "sync" really does:
+- **Excluded groups** — members of these groups are never mirrored. The group `admin` is excluded by default.
+- **New user default status** — **Active immediately** (recommended for most teams) or **Pending approval**, where an admin reviews each new user.
 
-- Creates a Bee Flow user record keyed by NC user ID
-- Mirrors `email`, `displayName`, and `groups`
-- Sets `lastNcSync` timestamps on the user record
-- A 6-hourly **backstop job** re-runs sync to catch any missed webhook events
+What "sync" does: it creates a Bee Flow user for each Nextcloud user in scope and mirrors the email address, display name and groups. A background sync runs automatically every 6 hours. You can also run it at any time with **Sync now** under **Settings → Organisation → Nextcloud Sync**, where you can change the mode later.
 
-## Step 2 — Default integrations
+Which Nextcloud apps (Files, Mail, Calendar, Talk, ...) the assistant may use is configured outside the wizard, under **Nextcloud integrations** in the integration settings. Any group can have integrations disabled for its members; a user keeps access if **any** of their groups still allows it. [Read more](Nextcloud-integrations).
 
-Pick which Nextcloud integrations are enabled for new users **by default**. The 11 NC integrations are:
+## Step 4 — Privacy Shield
 
-| ID | Integration | What it lets the assistant do |
-|----|-------------|--------------------------------|
-| `nextcloud` | Files & WebDAV | List, search, read, upload, share files |
-| `nextcloud-mail` | Mail | Read, draft, send mail via Nextcloud Mail |
-| `nextcloud-calendar` | Calendar | List, search, create, update, delete events |
-| `nextcloud-contacts` | Contacts | List, search contacts |
-| `nextcloud-deck` | Deck | Boards, stacks, cards, labels, comments |
-| `nextcloud-talk` | Talk | List rooms, post messages, react |
-| `nextcloud-notes` | Notes | Plain-text / Markdown notes |
-| `nextcloud-tasks` | Tasks | VTODO via CalDAV |
-| `nextcloud-activity` | Activity | Read-only feed of recent file changes, shares, mentions |
-| `nextcloud-notifications` | Notifications | List & dismiss NC notifications |
-| `nextcloud-status` | User Status | Get / set the user's availability and custom message |
+The Privacy Shield scans every message for sensitive data before it reaches the language model. The wizard sets the organisation's starting configuration:
 
-Per-group overrides are configurable later in **Admin → Nextcloud integrations**: any group can **disable** integrations for its members. The rule is **"enable wins"** — a user gets access if **any** of their groups still allows it. [Read more](Nextcloud-integrations).
+- **Enable Privacy Shield** — on by default. Detection runs locally, in-process, with no third-party service.
+- **Action on detection:**
+  - **Block the message** — reject it and ask the user to rephrase. Available from Free.
+  - **Tokenize & round-trip** — replace each match with a placeholder such as `[email_1]` before sending, and restore the original in the reply, only on your screen. Available from Pro. This is the default choice in the wizard.
+- **Categories to detect** — at least one must stay ticked: Names, Email addresses, Phone numbers, Physical addresses, Date of birth, Bank account numbers, URLs and API keys / secrets. Names, email addresses, phone numbers, physical addresses and bank account numbers are ticked by default.
 
-## Step 3 — Privacy shield
+See [Privacy Shield](Privacy-shield) for the full mechanism.
 
-The Privacy Shield scans every prompt for sensitive data and replaces matches with placeholders before anything reaches the language model. Original values are restored only on your screen.
+## Step 5 — You're ready
 
-| Level | Detected categories |
-|-------|---------------------|
-| **Off** | None — prompts go to the model untouched. |
-| **Standard** (default) | Email, phone number, IBAN, BSN (NL), credit card number, IP address, URL with credentials. |
-| **Strict** | Standard, plus: person names, dates of birth, postal addresses, organisation names, passport / driver's licence numbers, SSN, BIC/SWIFT, bank account, Azure storage / CosmosDB keys. |
-| **Custom** | Define your own regex categories. Useful for project codenames, internal classification labels. |
-
-The detection backend is configurable independently of the level (Azure AI Text Analytics, or a local CPU model). See [Privacy Shield](Privacy-shield) for the full category list and the underlying mechanism.
-
-## Step 4 — License key (optional)
-
-Stay on the free **Community** tier or paste a JWT licence key from [https://beeflow.nl/pricing](https://beeflow.nl/pricing) to unlock automations, multi-user, voice, compliance hub and other premium features.
-
-The server verifies the JWT signature against a bundled public key (`license/bundled-public-key.pem`). If valid, the active tier updates immediately — no restart needed. Premium navigation entries appear, and gated endpoints become reachable.
-
-You can paste, rotate, or remove a key any time later under **Settings → Organisation → License & usage**. See [Applying a licence key](Applying-a-licence-key).
+A summary of your choices (organisation, deployment, sync mode, Privacy Shield). Choose **Finish setup** to save everything in one go. A note on this step points to **Settings → Organisation → License & Usage**, where the licence key is managed; the wizard itself does not ask for one. See [Applying a licence key](Applying-a-licence-key).
 
 ## After the wizard
 
-The wizard closes and Bee Flow opens with:
+The wizard closes and Bee Flow opens. Other users in the chosen sync scope sign in with their Nextcloud account and land directly on chat — the wizard never runs for non-admins.
 
-- A pre-seeded **Assistant** agent wired to all enabled integrations
-- The 9 system **starter agents** (Title Generator, Memory Extractor, PDF Extractor, etc.) available org-wide
-- An empty **Knowledge Bases** list
-- An empty **Automations** list (Pro+ only)
-
-Other users in the chosen sync scope log in with their NC account and land directly on chat — the wizard never runs for non-admins.
-
-You can re-run individual sections later from **Settings → Organisation**. The wizard will not re-prompt unless you fully reset the org from the **Danger zone**.
+You can change every choice later under **Settings → Organisation**.

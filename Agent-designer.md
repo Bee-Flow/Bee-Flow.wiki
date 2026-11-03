@@ -1,107 +1,78 @@
 # Agent designer
 
-The Agent Designer is the advanced UI for building and editing agents. URL: `/app/agent-designer-advanced`.
+The Agent Studio is where you build and edit agents. URL: `/app/agent-designer` (or `/app/agent-designer/<agentId>` to open one agent). You need the permission to manage agents; without it the page shows no editor.
 
-For a guided alternative aimed at non-technical creators, use the [Agent Wizard](Agent-wizard).
+For a guided start from a plain-language description, use the [Agent Wizard](Agent-wizard).
 
-## Layout
+## The overview
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│ Identity   Behaviour   Tools   Knowledge   Sharing   Advanced  │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│   <fields for the active tab>                  [Test in chat] ▶ │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
+The studio opens on a card grid titled **Agents** (**System Agents** in the system-agent view). Each card shows the agent's name, category, version, who can see it and what it is connected to (knowledge bases, skills, tools, apps, automations, schedules, conversations).
 
-The right-side **Test in chat** pane is always live — every change you save reflects there immediately so you can iterate.
+- **Search** by name, purpose or category, and filter by category (**All**, a category, or **No category**).
+- **New agent** starts a new agent: **Create with AI** (the wizard) or **Create empty agent**.
+- Open a card to edit that agent.
 
-## Tab 1 — Identity
+## The editor
 
-| Field | Notes |
-|-------|-------|
-| Name | Required. Visible in the picker. |
-| Description | One-liner. |
-| Avatar | Image upload, emoji, or generated. |
-| Category | Picker (Marketing / Engineering / etc.) — affects discoverability in the marketplace. |
+The header holds **Back to Agents**, the save state (**Saving…**, **Saved**, or **Saved · v{version}**), **Save**, and **Publish** (**Publish new version** once the agent is live). Under it, the **hero** holds the avatar, the name, a role description (up to 300 characters, shown in the agent picker), the category, and chips for the model tier and the language it answers in. Four tabs sit below the hero: **Role**, **Can use**, **Test** and **Used by**.
 
-## Tab 2 — Behaviour
+An agent editor who does not own an unpublished agent sees it **Read-only**. If another person or tab saved the agent in the meantime, a conflict dialog offers **Load latest** (discard your unsaved changes) or **Keep mine** (overwrite).
+
+### Role
+
+The Role tab describes the agent in fields that are written into its instructions:
 
 | Field | Notes |
 |-------|-------|
-| Model | Specific model ID (e.g. `claude-opus-4-7`) or null = inherit org default. |
-| Effort | Low / Medium / High — controls reasoning depth where supported. |
-| System prompt | Markdown, can include `{{user_name}}`, `{{org_name}}`, `{{today}}` template variables. |
-| Starter prompts | Up to 4 quick-click prompts shown at the top of every empty conversation. |
-| Threads enabled | Allow branching. |
-| Workspace pane | Auto-open results in the side pane. |
-| Copy button | Show "copy reply" buttons next to each message. |
+| Who it is | Role and expertise: who the agent stands in for and whom it answers. |
+| How it talks | Tone chips (for example **Friendly**, **Businesslike**, **Short**, **Dutch, unless asked otherwise**, **Amounts in €**) plus free text. Up to 12 tone words. |
+| Does | Lines saying what the agent should do. It does not grant access: that is **Can use**. Up to 20 lines. |
+| Never does | Lines the model is told to follow. They do not block anything technically: what an agent cannot do is what it was never given under **Can use**. |
+| If it doesn't know | **Say honestly that it does not know**, **Search the web** (needs the web-search app switched on under **Can use**), or **Hand it to a person** (starts an automation you pick, whose trigger is an agent call). |
 
-## Tab 3 — Tools
+Prefer one text? **Open as free instruction** turns the agent into a single free instruction that is what it runs; the fields stay behind as a description until you use **Read the instruction back into fields**.
 
-| Setting | Notes |
-|---------|-------|
-| Tool selection | Check / uncheck individual tools the agent may call. Defaults to "all tools the user has access to". |
-| Tool deny-list | Block specific tools even if the user has them. |
-| Per-tool prompts | Override the default tool description with your own — useful for guiding the model. |
+Next to the fields, a row of buttons sets the **model tier** (the model selector), **Browse apps** (which integrations are on), **Upload files**, **Skills**, **Schedules** (scheduled runs as this agent; shown once the agent is saved) and **Advanced settings**.
 
-The list of tools is computed live from the [three-layer access matrix](Integrations#three-layer-access-control), so the picker only shows tools that would actually be available at runtime.
+### Can use
 
-## Tab 4 — Knowledge
+Everything the agent may draw on:
 
-| Field | Notes |
-|-------|-------|
-| Attached KBs | One or more. Searched automatically when the agent answers. |
-| Source references | Show inline citations (off) or as a dedicated card list (on). |
-| Auto-search | Search KB on every turn (default), or only when the agent decides to call `kb_search`. |
+| Card | What it holds |
+|------|---------------|
+| Knowledge | Linked knowledge bases and data tables (a data table is read only, either all rows or only the asker's own rows, with the columns you pick; a run uses the first 25). **Include source references** cites sources. |
+| Skills | The skills attached to the agent (see [Skills](Skills)). |
+| Tools | The apps switched on and, per app, which actions are allowed. For each app you choose whose connection it uses (**As: the person asking**, **As: you**, **As: Bee Flow**) and whether use is **Direct** or **Confirm first**. An app that can send always asks a person to confirm first. **Automations as a tool** lists automations the agent may call (only automations whose trigger is an agent call, linked to this agent). |
 
-## Tab 5 — Sharing
+### Test
 
-| Field | Notes |
-|-------|-------|
-| Visibility | Just me / Specific groups / Whole org. |
-| Shared groups | Multi-select NC / Bee Flow groups. |
-| Embed enabled | Allow embedding in an iframe outside Bee Flow. |
-| Embed origin allow-list | Comma-separated list of permitted parent origins. |
-| Publishable | Allow this agent to be published to the public marketplace. |
+A test set of questions the agent should keep answering well. Turn a chat answer into a test with **This conversation as a test**; each test can require things the answer must get across, things it must never say, and tools it should use. Run the set to see which questions pass; earlier runs are kept under **Earlier runs**. You need edit access to see and run tests, and the agent must be saved.
 
-## Tab 6 — Advanced
+### Used by
 
-| Field | Notes |
-|-------|-------|
-| Privacy Shield level | Override the org default for this agent. |
-| Moderation | Toggle Azure Content Safety moderation on responses. |
-| Web-search guard | Apply PII filter to search results. |
-| Memory access | Pull user's memory into context. Default: on. |
-| Conversation retention | Default / 30 days / 7 days / no retention. |
-| Stop sequences | Custom strings that end generation. |
-| Temperature | 0–2. |
-| Max output tokens | Default model max, or override. |
+Lists what uses the agent (for example automations, apps, scheduled runs and support inboxes). Deleting an agent that is still in use shows this list first and asks for confirmation (**Delete anyway**).
 
-## Test in chat
+## Advanced settings
 
-The right-hand pane is a real conversation — except it's scoped to the current draft and isn't saved to the user's history. Switch agents on the left and the test resets.
+The gear button opens a side drawer with collapsible sections:
 
-## Saving + publishing
+| Section | Contents |
+|---------|----------|
+| Behavior | **Memory** (the agent saves memories to its own private bucket, not your general memory; **Also read from your general memory** lets it read your general facts), **Allow copying**, **Disable integrations & web search** (blocks all integration tools and web search for this agent), **Web embed**. |
+| Embed & bubble | The public URL and iframe snippet, bubble colour, position and icon. Turning embed on asks for confirmation: anyone with the URL can chat with the agent without an account and the agent runs with its full configuration. |
+| Version History | Earlier versions of the agent, with restore. |
+| Compliance | The agent's entry in the Compliance Center (Enterprise). |
 
-| Action | What it does |
-|--------|--------------|
-| Save | Stores the draft. Visible in your library, not yet to others. |
-| Publish to org | Visible to whoever you specified in Sharing. |
-| Publish to marketplace | Submit for the public marketplace (admin approval if required). |
+## Publishing and sharing
 
-## Forking
+The **Publish** menu (**Publish to…**) has **Personal** (only you), **Entire Organisation**, or **Or specific groups**. **Update** applies a change to an already published agent. Each publish creates a new version.
 
-Click **Duplicate** on any agent you can see to create a copy you can edit freely — a way to start from a working agent without touching the original. There is no agent template gallery and no public agent marketplace; the gallery in the product lists your own organisation's agents.
+## Duplicate and delete
 
-## Memory of agents
-
-Each agent has its own memory store keyed by `(agentId, userId)`. The Memory Extractor system agent populates it with facts the agent has learnt across conversations ("Alice prefers concise replies", "Alice's project is called Helix"). The user manages it under **Settings → Account → Memory**.
+The agent list in the legacy form at `/app/agent-designer-advanced` has a **Duplicate** action that copies an agent so you can start from a working one. There is no agent template gallery; the agent gallery in the product lists your own organisation's agents.
 
 ## Related pages
 
-- [Agent wizard](Agent-wizard) — guided creation flow.
-- [Skills](Skills) — reusable methods you attach to an agent.
-- [Features → Chat & agents](Chat-and-agents) — how the runtime uses these settings.
+- [Agent wizard](Agent-wizard): create an agent by describing it.
+- [Skills](Skills): reusable methods you attach to an agent.
+- [Features → Chat & agents](Chat-and-agents): how the runtime uses these settings.

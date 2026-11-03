@@ -7,11 +7,11 @@ dashboard on a run's result. You then refine it, decide who may see it, and publ
 URL: `/app/studio/webpages` · one page opens at `/app/studio/webpages/:id`.
 The legacy `/app/webpages[/<id>]` paths resolve into the same Studio section.
 
-**Tier:** Enterprise. The section is gated on `webpages` — the same entitlement the
-server puts in front of `/api/webpages`. A Community organisation sees the row in the
-Studio rail **disabled with an upgrade hint** rather than not at all; opening it anyway
-lands on a panel that says Webpages is not enabled for this account and to ask an
-admin, rather than a screen that 403s on every request.
+**Tier:** Free and up for personal use; sharing a webpage with the organisation or with
+groups starts at Pro. The row in the Studio rail is **disabled with an upgrade hint**
+when the feature is not available, rather than missing; opening it anyway lands on a
+panel that says Webpages is not enabled for this account and to ask an admin, rather
+than a screen that 403s on every request.
 
 ## The list
 

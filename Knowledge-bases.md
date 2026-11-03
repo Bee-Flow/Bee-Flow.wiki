@@ -1,6 +1,6 @@
 # Knowledge bases
 
-A **Knowledge Base** (KB) is a collection of documents the assistant can search. Upload PDFs, Markdown, Word, plain text or HTML, paste text, point at a web page, or draw on a table or a meeting tag — Bee Flow chunks, embeds, indexes, and serves citations.
+A **Knowledge Base** (KB) is a collection of documents the assistant can search. Upload PDFs, Markdown, Word, plain text or HTML, paste text, point at a web page, or draw on a table or a meeting tag — Bee Flow chunks, embeds, indexes, and serves citations. Knowledge bases from files, text and web pages, with manual refresh, are available on every licence; scheduled refresh and data tables as a source need Starter or higher.
 
 ## Two backends
 
@@ -11,11 +11,11 @@ KB ingestion + retrieval can run in either of two backends. Both expose the same
 | **Local (in-process)** — default | Postgres `kb_chunks` table with pgvector | Chunk + embed via global provider (or CPU fallback) + pgvector + BM25 (FTS) + RRF + reranker | Self-hosted setups, no GPU box |
 | **Remote search-service** | External Postgres / Qdrant on the search-service host | Same pipeline, run by a search service at `SEARCH_SERVICE_URL` | Tenants served by a hosted search service |
 
-Pick under **Admin → AI Configuratie → Limits & Self-host → Knowledge-base provider** (Auto / Local / Remote). See [Limits & Self-host](Limits-and-Self-host) for switching, vector-dim reconciliation, and re-ingest semantics.
+Pick under **Admin → AI Config → Limits & Self-host → Knowledge-base provider** (Auto / Local / Remote). Auto uses the local backend when no `SEARCH_SERVICE_URL` is set and the remote service when it is. See [Limits & Self-host](Limits-and-Self-host) for switching, vector-dim reconciliation, and re-ingest semantics.
 
 ## Embedding model
 
-Picked under **Admin → AI Configuratie → Embeddings**. Common choices:
+Picked under **Admin → AI Config → Embeddings**. Common choices:
 
 | Model | Provider | Dim | Notes |
 |---|---|---|---|
@@ -44,7 +44,7 @@ After chunking, the ingestion pipeline:
 3. Embeds via the configured embedding model (provider → CPU fallback).
 4. Inserts into `kb_chunks` (or upserts the remote search-service index when `kb_provider = remote`).
 
-Re-ingesting an unchanged document is a no-op. The local pipeline auto-detects the embedding dim on first ingest and ALTERs `kb_chunks.embedding` to match — no manual schema migration when switching models, as long as the table is empty or you re-ingest existing docs.
+Re-ingesting an unchanged document is a no-op. The local pipeline adapts `kb_chunks.embedding` to the configured model's dimension and re-embeds stored chunks when the model changes — no manual schema migration.
 
 ## Supported file types
 
@@ -59,7 +59,11 @@ Re-ingesting an unchanged document is a no-op. The local pipeline auto-detects t
 | CSV | Each row becomes a small chunk with column headers prefixed. |
 | URL (web page) | Fetched, HTML-cleaned, then ingested as HTML. |
 
-Source kinds that can be created today are: pasted text, uploaded files, a web page, a meeting tag and a table. A **Nextcloud folder** source is planned but not yet available — its button in Studio is deliberately visible and disabled rather than hidden.
+Source kinds that can be created are: pasted text, uploaded files, a web page, meeting notes (by tag), a table and an automation (an automation fills the base with its **To knowledge base** step). A **Folder in Nextcloud** source appears in the list of source kinds but cannot be added yet.
+
+### Refreshing a source
+
+Each source has a **Refresh** setting: *Only when I ask* (manual), *On a schedule*, *When it changes*, *Live — always current*, or *After every meeting* (meeting notes). Manual refresh and web pages, files and text are available on every licence. Scheduled refresh and tables (data tables) as a source need Starter or higher.
 
 Uploads in Studio are capped at 20 files at a time, 20 MB each; files over the limit are named and refused in the browser rather than 413'd. The API's own JSON body limit is 20 MB and is not configurable by environment variable.
 
@@ -101,7 +105,7 @@ Before retrieval, the list is narrowed by **who is asking** — and this can onl
 
 ## Operational notes
 
-- **Switching embedding model**: the embedding model is an instance-wide setting, not a per-KB one, and changing it does not re-embed anything by itself. Existing chunks keep the vectors they were written with; re-ingest the documents to move them to the new model. (A `knowledge_bases.embedding_model` column exists from an earlier design and no longer decides which model is used.)
+- **Switching embedding model**: the embedding model is an instance-wide setting, not a per-KB one. When you save a different model, the local backend re-embeds the stored chunks in the background from their stored text. While that runs, search uses keywords only, and uploads wait for it to finish. With the remote search-service, vectors are written by that service's own model, so the setting does not apply to them.
 - **Storage**: the embedding is the part you can compute exactly — 4 bytes per dimension, so 4 KB per chunk at 1024 dims and 1.5 KB at 384 (the CPU fallback). The chunk text itself varies with your documents; at the 800-token cap, budget a few KB. Treat any total as an order of magnitude, not a quote.
 - **Cost**: embedding is charged per token by whichever provider you configured, so the bill scales with how much you ingest and re-ingest — there is no flat figure. Self-hosted and CPU-fallback embedding cost nothing per call.
 - **Privacy**: chunks live alongside your Postgres. Nothing is sent to the embedding provider beyond the chunk text — no metadata, no IDs.

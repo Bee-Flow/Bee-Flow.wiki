@@ -6,43 +6,28 @@ CalDAV-backed access to the user's calendars.
 |---|---|
 | Integration ID | `nextcloud-calendar` |
 | Auth | NC session via connector |
-| Required scope | `CALENDAR`, `DAV` |
+| Access scope | Per user: off, only selected calendars, or everything |
 | Source | `server/integrations/nextcloudCalendarTools.js` |
 
 ## Tools
 
 | Tool | Purpose |
 |------|---------|
-| `nextcloud_calendar_list` | List the user's calendars. |
-| `nextcloud_calendar_search` | Search events by date range / keyword. |
-| `nextcloud_calendar_get_event` | Fetch one event by URI. |
-| `nextcloud_calendar_create_event` | Create a new event. |
-| `nextcloud_calendar_update_event` | Update title / time / attendees / body. |
-| `nextcloud_calendar_delete_event` | Delete. |
-| `nextcloud_calendar_list_attendees` | Who's invited and their RSVP status. |
-| `nextcloud_calendar_respond` | Accept / decline / tentative on an invite. |
+| `nextcloud_calendar_list` | List the user's calendars with colour and read/write status. |
+| `nextcloud_calendar_list_events` | List events of a calendar within a date range. |
+| `nextcloud_calendar_search_events` | Search events by text (summary, description, location, attendees), optionally within a date range. |
+| `nextcloud_calendar_get_event` | Fetch one event by its uid. |
+| `nextcloud_calendar_create_event` | Create an event. Times are ISO 8601; UTC is assumed when no time zone is given. |
+| `nextcloud_calendar_update_event` | Update fields of an event; omitted fields are kept. |
+| `nextcloud_calendar_delete_event` | Delete an event. |
 
-## Endpoints (CalDAV)
+## Recurring events and time zones
 
-```
-PROPFIND /remote.php/dav/calendars/{uid}/
-REPORT   /remote.php/dav/calendars/{uid}/{calendar}/
-GET      /remote.php/dav/calendars/{uid}/{calendar}/{event}.ics
-PUT      /remote.php/dav/calendars/{uid}/{calendar}/{event}.ics
-DELETE   /remote.php/dav/calendars/{uid}/{calendar}/{event}.ics
-```
-
-## Recurring events
-
-Recurring events are returned as the master event plus a list of overrides (`RECURRENCE-ID`). Most tools accept either; the agent typically operates on the master.
-
-## Time zones
-
-Events are returned with their original `TZID`. The agent renders them in the user's preferred timezone (set in NC, mirrored from `auth/user`).
+Updating an event changes only the fields you pass: everything else in the stored event, including recurrence rules, attendee roles and the original time zone, is kept. When you give a time without a time zone, UTC is assumed. Use IANA names (`Europe/Amsterdam`, not `CET`).
 
 ## Privacy
 
-Event bodies (the description / notes field) flow through the Privacy Shield. Strict mode also redacts attendee names and addresses.
+Event bodies (the description / notes field) and attendee details are tool results and are scanned by the [Privacy Shield](Privacy-shield) before they reach the model.
 
 ## Common errors
 
@@ -50,4 +35,4 @@ Event bodies (the description / notes field) flow through the Privacy Shield. St
 |-------|-------|-----|
 | `403 Forbidden` on shared calendar | User lacks write permission | Owner shares with edit rights. |
 | `409 Conflict` on update | Stale ETag (someone else edited concurrently) | Re-fetch and retry. |
-| `Invalid TZID` | Bad timezone | Use IANA names (`Europe/Amsterdam`, not `CET`). |
+| `Invalid TZID` | Bad time zone | Use IANA names (`Europe/Amsterdam`, not `CET`). |

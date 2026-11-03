@@ -1,230 +1,86 @@
 # Tiers
 
-> [!WARNING]
-> **Subject to change**
->
-> Tier limits, pricing and feature gates on this page are still being tuned
-> over the coming weeks. Treat the numbers below as indicative — we'll update
-> this page as the structure settles.
+Bee Flow has four licences: **Free**, **Starter**, **Pro** and **Enterprise**. Every higher licence has the features of the ones before it.
 
-Bee Flow ships in three tiers. **Community** is the default state of a fresh
-install — no licence key, no caps. Community covers the free self-hosted
-core: chat with agents, knowledge bases, the Nextcloud connector (including
-**signing in to Bee Flow from the Nextcloud App Store app** via Nextcloud
-OAuth), multi-user with groups, themes, the skills marketplace, and **all
-built-in integrations** (Google, Microsoft, AI image/music/video generation,
-third-party connectors and the Nextcloud module family).
-
-Community also ships the **no-code [automation builder](Automations)
-and scheduled agent runs (Cowork)** — for free. Building automations is free; what
-stays paid is **collaboration**: sharing an automation across your
-team (`automation_sharing`), routing a step past a colleague for **Approvals**
-(`approvals`) and **Projects** (team workspaces). On Community,
-automations are private to the person who creates them — the
-Community tier doesn't include sharing them across a team, so only the creator
-can access them.
-
-**Enterprise** does **not** add the built-in integrations or the automation
-builder themselves — those are free in Community. What Enterprise adds is the
-**collaboration** layer on top (sharing automations across a team,
-**Projects** team workspaces), the **MCP Server Marketplace** *(an Enterprise
-beta — a later implementation; see the [MCP library](MCP-library))*,
-**SSO beyond Nextcloud** (Google / Microsoft / SAML — Nextcloud OAuth login stays
-Community) together with the rest of the Studio-class capabilities (voice chat,
-webpage creation, meeting notes, notebooks), the
-advanced Privacy Shield modes, guardrail DLP, the compliance hub (GDPR + AI
-Act) — **the remaining beta features also require Enterprise** (the automation
-builder + scheduled agent runs are the exception: they are GA features free in
-Community). Enterprise also unlocks the paid **admin-dashboard surfaces** (Agents,
-Monitoring, Compliance, Support, Appearance/branding, Product Website) — see
-[Admin dashboard by tier](#admin-dashboard-by-tier) below. **Full** layers
-white-label branding and sub-licence issuance on top for resellers.
-
-Source of truth: [`server/license/tiers.js`](https://github.com/Bee-Flow/Bee-Flow/blob/main/server/license/tiers.js).
-
-## Limits
-
-The Community tier is uncapped. Paid tiers do not introduce smaller limits;
-they add capability rather than headroom.
-
-| Limit (`tiers.js` key) | Community | Enterprise | Full |
-|-------|:---------:|:----------:|:----:|
-| Users (`max_users`) | unl. | unl. | unl. |
-| Agents (`max_agents`) | unl. | unl. | unl. |
-| Messages / month (`max_messages_per_month`) | unl. | unl. | unl. |
-| Knowledge-base sources (`max_kb_sources`) | unl. | unl. | unl. |
-
-Conventions used elsewhere in the product (cron intervals, KB document size
-cap, audit retention) are policy defaults rather than hard-coded limits and
-may move at any time.
+Free is the state of a fresh install: no licence key is needed. For prices, see [https://beeflow.nl](https://beeflow.nl).
 
 ## Feature × tier matrix
 
-| Feature | Community | Enterprise | Full |
-|---------|:---------:|:----------:|:----:|
-| **Core chat** |
-| Basic chat with agents | ✅ | ✅ | ✅ |
-| Per-agent system prompts + starter prompts | ✅ | ✅ | ✅ |
-| Voice (push-to-talk + voice call) | — | ✅ | ✅ |
-| **Knowledge** |
-| Knowledge Bases | ✅ | ✅ | ✅ |
-| Webpage creation | — | ✅ | ✅ |
-| **Integrations** |
-| Built-in integrations — connect & use in chat (Google, Microsoft, AI generation, third-party, Nextcloud) | ✅ | ✅ | ✅ |
-| Nextcloud connector + sign-in to Bee Flow from the NC App Store app (Nextcloud OAuth) | ✅ | ✅ | ✅ |
-| SSO — Google / Microsoft / SAML | — | ✅ | ✅ |
-| MCP Server Marketplace *(Enterprise beta — later implementation)* | — | ✅ | ✅ |
-| **Workflow** |
-| Automation builder (no-code, personal) | ✅ | ✅ | ✅ |
-| Scheduled agent runs in Cowork (personal) | ✅ | ✅ | ✅ |
-| [App Studio](App-Studio) — full-stack AI app builder (GA) | — | ✅ | ✅ |
-| Share automations across a team | — | ✅ | ✅ |
-| Skills marketplace | ✅ | ✅ | ✅ |
-| Projects (team workspaces) | — | ✅ | ✅ |
-| [Solution stages](Solutions#stages-and-deployments) — Dev / UAT / Production deployments | — | ✅ | ✅ |
-| Notebooks (per-user research) | — | ✅ | ✅ |
-| **Productivity** |
-| Meeting notes | — | ✅ | ✅ |
-| **Privacy** |
-| Privacy Shield — block PII | ✅ | ✅ | ✅ |
-| Privacy Shield — Tokenize & round-trip PII | — | ✅ | ✅ |
-| Web Search Guard (block PII in outbound search) | — | ✅ | ✅ |
-| **Admin dashboard** (full breakdown in [Admin dashboard by tier](#admin-dashboard-by-tier)) |
-| AI Config / Security / Integrations / Server licence / Languages tabs | ✅ | ✅ | ✅ |
-| User & group management (Security tab) | ✅ | ✅ | ✅ |
-| Agents / Monitoring / Compliance / Support / Appearance / Product Website tabs | — | ✅ | ✅ |
-| Beta features | — | ✅ | ✅ |
-| Theme picker (per user/org) | ✅ | ✅ | ✅ |
+Legend: ✅ included · — not included
 
-Legend: ✅ available · — not available
+### Chat and knowledge
 
-The **MCP Server Marketplace** is a Community feature but a *later
-implementation* — treat it as on the roadmap rather than fully stabilised. It
-lives in the (Community-visible) **Admin → Integrations** tab.
+| Feature | Free | Starter | Pro | Enterprise |
+|---------|:----:|:-------:|:---:|:----------:|
+| Chat, assistant designer and wizard, memory | ✅ | ✅ | ✅ | ✅ |
+| Knowledge bases from files, text and web pages, manual refresh | ✅ | ✅ | ✅ | ✅ |
+| Scheduled knowledge refresh, data tables as a source | — | ✅ | ✅ | ✅ |
+| Skills | — | ✅ | ✅ | ✅ |
+| Notebooks | — | ✅ | ✅ | ✅ |
+| Voice chat (push-to-talk, voice call) | — | ✅ | ✅ | ✅ |
 
-## Admin dashboard by tier
+### Automations and studio
 
-Admin dashboard tabs are gated by the install's **resolved tier**. The gate
-reads the real tier (there is no super-admin elevation in
-`LicenseContext.hasTier`), so a Community install shows the limited set even to
-its own operator. Tabs above the tier are **hidden** from the tab bar — not
-shown locked.
+| Feature | Free | Starter | Pro | Enterprise |
+|---------|:----:|:-------:|:---:|:----------:|
+| Automation builder, routines, data tables, forms, web pages (personal) | ✅ | ✅ | ✅ | ✅ |
+| Sharing routines, data tables and web pages | — | — | ✅ | ✅ |
+| Approvals in routines and apps | — | — | ✅ | ✅ |
+| Retention windows on data tables | — | — | ✅ | ✅ |
+| Documents (quotes, invoices, letters, presentations) | — | ✅ | ✅ | ✅ |
+| App Studio, Playbooks | — | — | — | ✅ |
+| Solutions and Blueprints | — | — | — | ✅ |
 
-| Admin tab | Community | Enterprise+ |
-|-----------|:---------:|:-----------:|
-| AI Config | ✅ | ✅ |
-| Security (incl. user & group management) | ✅ | ✅ |
-| Integrations (Global Defaults · OAuth services) | ✅ | ✅ |
-| Server licence | ✅ | ✅ |
-| Languages | ✅ | ✅ |
-| Agents | — | ✅ |
-| Monitoring (Usage & Monitoring) | — | ✅ |
-| Compliance | — | ✅ |
-| Support (Bee Flow inbox) | — | ✅ |
-| Appearance (branding studio) | — | ✅ |
-| Product Website | — | ✅ |
+### Collaboration and meetings
 
-**Subscriptions** is a Bee Flow Cloud operator surface — it's cloud-only and
-never appears on a self-hosted install, so it carries no tier flag.
+| Feature | Free | Starter | Pro | Enterprise |
+|---------|:----:|:-------:|:---:|:----------:|
+| Multiple users and groups, Nextcloud sign-in | ✅ | ✅ | ✅ | ✅ |
+| Projects: team workspaces, tasks, team chat | — | — | ✅ | ✅ |
+| Meeting notes | — | — | ✅ | ✅ |
+| Customer support inbox | — | — | ✅ | ✅ |
 
-Community keeps the **Integrations** tab on purpose: an operator needs it to
-wire up OAuth credentials and (later) install MCP servers — without it the free
-built-in integrations couldn't be configured. The gate lives in
-[`agent-hub/src/pages/AdminDashboard.tsx`](https://github.com/Bee-Flow/Bee-Flow/blob/main/agent-hub/src/pages/AdminDashboard.tsx)
-(`minTier` per tab, enforced in `checkTabAccess`).
+### Privacy and security
 
-## Feature-flag names
+| Feature | Free | Starter | Pro | Enterprise |
+|---------|:----:|:-------:|:---:|:----------:|
+| Privacy Shield: detect and block personal data | ✅ | ✅ | ✅ | ✅ |
+| Privacy Shield: tokenise, own data types, Web Search Guard, privacy steps in routines | — | — | ✅ | ✅ |
+| Single sign-on (Google, Microsoft, SAML) | — | ✅ | ✅ | ✅ |
+| Encryption with managed keys | — | — | ✅ | ✅ |
+| Zero-knowledge encryption | — | — | — | ✅ |
+| Audit log export, DLP rules, advanced analytics | — | — | — | ✅ |
 
-The server enforces premium features via `requireLicenseFeature(name)`. Names
-you'll see in 403 responses:
+### Compliance
 
-| Flag | Min tier | Routes / surfaces |
-|------|:--------:|--------------------|
-| `voice_chat` | Enterprise | Realtime voice chat (Voxtral STT/TTS), `/ai/voice` |
-| `webpages` | Enterprise | AI-built static webpages, `/api/webpages` |
-| `automations` | Community | No-code automation builder, `/api/automation*`. Personal use is free; a GA beta that's Community-exempt from the beta tier floor |
-| `agent_routines` | Community | Cowork items that run as an agent (`/api/cowork` with an `agentId`). Free personal use; GA beta, Community |
-| `automation_sharing` | Enterprise | Sharing automations across a team. **Reserve gate** — pins the paid collaboration boundary for the free builder; no route consumes it yet |
-| `approvals` | Enterprise | Approvals — the human decision surface for paused automations and App Studio apps. Gates BROWSING: `GET /api/automation/approvals`, `/approvals/facets`, `/approvals/directory`. **Deliberately does not gate** `GET /approvals/:id`, `POST /approvals/:id/decide`, `POST /approvals/:id/withdraw`, the approval's attachment download, or the legacy `POST /api/automation/runs/:runId/approve-step` — a lapsed or downgraded licence must still be able to finish approvals already pending, or the paused runs behind them would be stuck for good |
-| `meeting_notes` | Enterprise | Transcription + summarisation, `/api/transcriptions`, `/api/meet-bot`. GA (no longer beta): on for every organisation on an Enterprise install without an opt-in |
-| `notebooks` | Enterprise | Per-user research notebooks, `/api/notebooks` |
-| `projects` | Enterprise | Projects / team workspaces (sidebar accordion + `/api/projects`) |
-| `blueprint_packaging` | Enterprise | Packaging a Solution (Blueprint export, publish, upgrade) **and** the Dev / UAT / Production pipeline: `/api/projects/:id/{stages,releases,deployments,release-and-deploy,variables,parts}`. Applied per route on top of `projects`; the Production approval gate also needs `approvals` (only when it is switched on). **Deliberately not gated** (the drain exemption, `/api/solution-stages`): reading a stage, switching parts on and off, pause and resume, non-steering variable values and detach, plus deciding approvals already pending — a lapsed licence must never strand a stage that already runs in production. See [Solutions → Stages and deployments](Solutions#stages-and-deployments) |
-| `pii_tokenize` | Enterprise | Privacy Shield "Tokenize & round-trip" PII action; community PUT clamps `piiDetectionAction` to `block` server-side |
-| `web_search_guard` | Enterprise | Privacy Shield Web Search Guard toggle + category filter; community PUT force-disables it server-side |
-| `advanced_usage_monitoring` | Enterprise | Usage & Monitoring tabs other than Overview — Safety, Integrations, Feedback, Terminations. Gates `/api/usage/{guardrails,integrations,azure-services}/*`, `/api/feedback`, `/api/terminations` |
-| `compliance_hub_gdpr` | Enterprise | `/api/compliance`, guardrail audit log export, DSR flows |
-| `compliance_hub_aia` | Enterprise | AI Act compliance hub |
-| `sso_saml` | Enterprise | SAML 2.0 IdP config |
-| `guardrails_dlp` | Enterprise | DLP rule editor + enforcement |
-| `integrations` | Community | All built-in integrations (Google, Microsoft, AI generation, third-party, Nextcloud). **Capability marker, not a route gate** — integration tool usage in chat is ungated by design (`server/core/integrationTools.js` gates only on OAuth/credentials + org/user toggles) |
-| `mcp_marketplace` | Community | MCP Server Marketplace (later implementation). Marker — no tier check on MCP install or tool usage |
-| `nextcloud_oauth` | Community | Sign-in to Bee Flow from the Nextcloud App Store app + Nextcloud OAuth |
-| `custom_themes` | Community | Theme overrides beyond branding basics |
-| `white_label` | Full | Branding overrides (logo, colours, domain) |
-| `license_issuance` | Full | Sub-licence minting |
+| Feature | Free | Starter | Pro | Enterprise |
+|---------|:----:|:-------:|:---:|:----------:|
+| Compliance Center: GDPR, AI Act, ISO 27001, NIS2, CRA, Data Act, PLD, EAA, DORA, Machinery and custom frameworks, all included | — | — | — | ✅ |
 
-Community-tier features (`chat_basic`, `kb_local_small`, `kb_unlimited`,
-`nextcloud_basic`, `nextcloud_oauth`, `multi_user`, `skills`, `automations`,
-`agent_routines`) are still passed through `requireLicenseFeature` at their mount
-sites — the gate is a no-op because the feature lives in `TIER_FEATURES.community`.
-The `integrations` flag is a **capability marker** rather than a mounted gate:
-built-in integrations are deliberately ungated at runtime, and the flag exists so
-the UI/docs can reference it and so the community feature tests
-(`server/license/tiers.test.js`, `communityEnforcement.test.js`) fail loudly if
-a future change ever tries to move them behind Enterprise. Beta
-features (the `BETA_FEATURES` registry) generally require Enterprise or
-higher: on a Community install every `requireBetaFeature(...)` call
-short-circuits to a 403 with
-`{ error: 'feature_locked', reason: 'beta_requires_enterprise', required:
-'enterprise', upgrade_url: … }` so the UI can route the user to the right
-CTA. **The exception is a GA entry whose licence feature lives in Community:**
-`automations`, `agent_routines`, `learning_center` and `skills` are exempt from
-the beta tier floor and work on a Community install
-(`server/core/entitlements/betaFeatures.js` returns them below the floor).
-`meeting_notes` and `advanced_analytics` are GA as well, but their licence
-features are Enterprise, so GA only removes the per-organisation opt-in there; a
-Community install still does not get them. Super-admins bypass the tier check
-(same exemption that already exists for licensed-feature gates).
+### Learning
 
-## Limit enforcement
+| Feature | Free | Starter | Pro | Enterprise |
+|---------|:----:|:-------:|:---:|:----------:|
+| Learning Center | ✅ | ✅ | ✅ | ✅ |
+| Academy custom courses | — | — | — | ✅ |
 
-With Community uncapped, no limit currently fires for unlicensed installs.
-The enforcement plumbing is still in place so paid tiers (or future custom
-plans) can impose caps:
+### Integrations and administration
 
-| Limit | Where it fires | What you see |
-|-------|----------------|---------------|
-| Users | `POST /auth/users` and the NC sync job | UI shows "Tier limit reached"; sync skips new users (only fires when a custom plan sets `max_users` > 0) |
-| Agents | `POST /api/agents` | UI shows "Tier limit reached" |
-| Messages / mo | `POST /api/chat` | 402 Payment Required, `error: "tier_limit"` |
-| KB count | `POST /api/knowledge` | 402 |
+| Feature | Free | Starter | Pro | Enterprise |
+|---------|:----:|:-------:|:---:|:----------:|
+| All built-in integrations (Nextcloud, Google, Microsoft 365, …) | ✅ | ✅ | ✅ | ✅ |
+| Users, groups, AI configuration, usage overview | ✅ | ✅ | ✅ | ✅ |
+| Appearance and themes | — | ✅ | ✅ | ✅ |
+| Advanced monitoring | — | — | ✅ | ✅ |
+| MCP server marketplace, AI integration builder | — | — | — | ✅ |
 
-Counters reset on the first day of each calendar month at 00:00 UTC.
+## Choosing a licence
 
-## Picking a tier
+| You need | Licence |
+|----------|---------|
+| Chat, knowledge bases, personal automations, multiple users and groups, all built-in integrations, Privacy Shield detection and blocking, the Learning Center | Free |
+| Skills, notebooks, voice chat, documents, scheduled knowledge refresh, single sign-on, appearance and themes | Starter |
+| Sharing, approvals, projects, meeting notes, the customer support inbox, advanced Privacy Shield, managed-key encryption, advanced monitoring | Pro |
+| App Studio, Solutions and Blueprints, zero-knowledge encryption, the Compliance Center, audit log export and DLP, the MCP server marketplace, Academy custom courses | Enterprise |
 
-| Need | Suggested tier |
-|------|----------------|
-| Free self-hosted core — chat, KB, agents, skills, **all built-in integrations**, the **no-code automation builder + scheduled agent runs (Cowork)** (personal use), and the Nextcloud connector (incl. signing in from the NC App Store app) | Community |
-| Team that wants **collaboration** on top of the free builder (sharing automations across a team, **Projects** team workspaces), the MCP Server Marketplace, the rest of Studio (voice, webpage creation, notebooks, meeting notes), the advanced Privacy Shield modes (tokenize PII, web-search guard), the paid admin tabs (Agents, Monitoring, Compliance, Support, Appearance, Product Website), the remaining beta features, or compliance (SSO, GDPR/AI-Act) | Enterprise |
-| Reseller / private-label deployment | Full |
-
-Custom plans (e.g. capped seats, specific feature sets) are available —
-contact [info@beeflow.nl](mailto:info@beeflow.nl).
-
-## Legacy Pro tier
-
-Earlier versions of Bee Flow exposed a paid **Pro** tier that gated
-automations, voice, meeting notes, knowledge-base expansion and similar
-features. That tier has been retired and those features now ship in
-**Enterprise**.
-
-For backward compatibility, existing licences carrying `tier: "pro"` —
-whether JWT-signed, admin-issued blobs, or Stripe subscription rows — are
-still accepted and silently resolved to `enterprise`. Paying Pro
-customers therefore retain everything they had and pick up the additional
-Enterprise capabilities (compliance hub, SSO, etc.) at no extra step. The
-mapping lives in
-[`server/license/tiers.js`](https://github.com/Bee-Flow/Bee-Flow/blob/main/server/license/tiers.js)
-as `LEGACY_TIER_ALIAS`.
+For prices, see [https://beeflow.nl](https://beeflow.nl). To apply a key, see [Applying a licence key](Applying-a-licence-key).

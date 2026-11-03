@@ -1,6 +1,6 @@
 # Voice profiles
 
-Meeting Notes normally works out who said what by **reading the transcript**: the AI looks for
+Meeting Notes (Pro and higher) normally works out who said what by **reading the transcript**: the AI looks for
 introductions ("Ik ben Ewald"), for people being addressed by name, and for the attendee list you
 typed in. That works, but it is a guess — and it is made again from scratch for every meeting, even
 when it is the same four colleagues every Tuesday.
@@ -61,7 +61,7 @@ than anything else in the product:
 | | |
 |---|---|
 | **Only you can record yours** | There is no endpoint, and no administrator screen, that can create a voice profile for someone else. It can only come from a live microphone session by the account holder. |
-| **Separate, explicit consent** | Unticked by default, given per recording, and visible in *Settings → Legal & Consent*. |
+| **Separate, explicit consent** | Unticked by default, given per recording, and recorded with your other consents in your account settings. |
 | **Withdrawal deletes it** | Withdrawing the consent — or pressing *Delete* — removes the profile immediately. |
 | **Nobody can read it** | No API returns the profile, at any privilege level, including super-admin. |
 | **Encrypted per organisation** | AES-256-GCM under a key derived for your organisation, so it is meaningless outside it. |

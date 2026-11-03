@@ -4,6 +4,10 @@ Documents stores printable HTML and CSS, with a shared definition of parameters,
 conditional sections and styling. The editor, AI builders, automation runs and
 app actions use that same definition.
 
+**Tier:** Documents (quotes, invoices, letters, presentations) and Notebooks are Starter and up.
+When several people have the same page open, small avatars show who is viewing or editing
+and in which section; edits from different people merge as they type.
+
 ## Organize and create
 
 Open **Documents** from the ordinary left menu to use your own and shared documents
@@ -96,7 +100,7 @@ The assistant searches the sources for the passages that matter to each question
 rather than reading every source in full. It shows the passages it used as source
 chips under its answer. It can also write in the notebook itself.
 
-Notebooks need the Notebooks feature in your plan and the **Use Notebooks**
+Notebooks need a Starter licence or higher and the **Use Notebooks**
 permission. Without them the type is not offered and no notebooks are listed.
 Deleting a notebook removes it for good, with its sources, chat and versions. A
 notebook has no archive.
@@ -118,8 +122,8 @@ Formulas support:
 - the comparisons `= <> < > <= >=`;
 - cell references (`B3`, also `$B$3`) and ranges (`A1:B9`);
 - the functions `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `IF`, `AND`, `OR`,
-  `NOT`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `ABS`, `CONCAT`, `LEN`, `UPPER`, `LOWER`,
-  `TRIM`, `TEXTJOIN`, `SUMIF`, `SUMIFS`, `AVERAGEIF`, `AVERAGEIFS`, `COUNTIF`,
+  `NOT`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `ABS`, `CONCAT` (also `CONCATENATE`), `LEN`,
+  `LEFT`, `RIGHT`, `MID`, `UPPER`, `LOWER`, `TRIM`, `TEXTJOIN`, `SUMIF`, `SUMIFS`, `AVERAGEIF`, `AVERAGEIFS`, `COUNTIF`,
   `COUNTIFS`, `IFERROR`, `VLOOKUP`, `TODAY`, `NOW`, `DATE`, `YEAR`, `MONTH` and `DAY`.
 
 A formula that can't be worked out shows an error code in its cell:
@@ -129,7 +133,8 @@ A formula that can't be worked out shows an error code in its cell:
 - `#NAME?` for an unknown function;
 - `#VALUE!` for text where a number is needed;
 - `#CIRC!` for a formula that refers back to itself;
-- `#N/A` when a lookup cannot find a match.
+- `#N/A` when a lookup cannot find a match;
+- `#NUM!` for a number that is not valid, and `#ERROR!` for a formula that cannot be read.
 
 Use the arrow keys, Enter and Tab to move, F2 or a double click to edit, and Delete to
 clear. Copy and paste work with other spreadsheet programs. Changes save on their own.
@@ -155,8 +160,8 @@ typed, so a formula is stored as its text. Its columns are managed by the spread
 cannot be removed. Deleting that table under Datatables leaves the spreadsheet without
 its cells.
 
-Spreadsheets need Datatables in your plan. Without them the type is not offered. A
-spreadsheet you already have stays readable and editable if the plan changes.
+Spreadsheets are stored in data tables, so the type is offered where data tables are
+available. A spreadsheet you already have stays readable and editable if the plan changes.
 
 ### The spreadsheet assistant
 
@@ -282,10 +287,10 @@ bound in a stage instead of the bundled one.
 
 ## Verification for contributors
 
-Run focused server tests from `server`, including `documentContract.test.js`,
-`documentSections.test.js`, `documentDiscovery.test.js`, `documentAssistant.test.js`,
-`routes/studioDocuments.test.js`, and the existing composition, authoring and execution
-tests. React coverage lives in `agent-hub/src/pages/documents` and the app/automation
+Run focused server tests from `server`, including the files in `core/documents/`
+(`documentContract.test.js`, `documentSections.test.js`, `documentDiscovery.test.js`,
+`documentAssistant.test.js`), `routes/studioDocuments.test.js`, and the existing
+composition, authoring and execution tests. React coverage lives in `agent-hub/src/pages/documents` and the app/automation
 document settings tests.
 
 Real browser PDF tests:
@@ -302,5 +307,4 @@ DOCUMENT_TEST_DATABASE_URL=postgresql://postgres@localhost:5432/postgres \
   node stores/documentStore.integration.test.js
 ```
 
-Word/PDF template import, collaborative live editing and electronic signatures are
-outside this release.
+Word/PDF template import and electronic signatures are not part of Documents.

@@ -20,12 +20,12 @@ Then go to **Settings → Connections → Firebird database**, fill in the field
 
 Notes for **Syntess Atrium**:
 
-- Use the **server name** of the machine that runs the database, not a name from a client shortcut. The Bee Flow server must be able to reach it on the Firebird port (3050 unless changed). A private or internal address is fine: Bee Flow runs in your own network.
+- Use the **server name** of the machine that runs the database, not a name from a client shortcut. The Bee Flow server must be able to reach it on the Firebird port (3050 unless changed). A private or internal address is accepted on a self-hosted installation; on a cloud deployment the operator must allow it (`FIREBIRD_ALLOW_PRIVATE_HOSTS=1`). Link-local and cloud-metadata addresses are always refused.
 - **Never use `SYSDBA`.** Ask your Atrium administrator for a dedicated account that may only read (`GRANT SELECT` on the tables you need). A read-only account is recommended even though Bee Flow only reads, so the database itself enforces it as well.
 
 The values are stored per user and encrypted at rest (AES-256-GCM). The integration is deliberately **not lendable**: database credentials are never shared between users. Each user connects their own account.
 
-An administrator can restrict which hosts may be used with the environment variable `FIREBIRD_ALLOWED_HOSTS` (comma-separated list; empty means any host).
+An administrator can restrict which hosts may be used with the environment variable `FIREBIRD_ALLOWED_HOSTS` (comma-separated list; empty means any host that passes the address rules above).
 
 ## Tools
 

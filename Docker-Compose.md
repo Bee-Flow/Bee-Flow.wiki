@@ -32,7 +32,9 @@ Pulls prebuilt **public** images from `ghcr.io/bee-flow` — no registry login, 
 
 3. Open **http://localhost:5176**, sign in as `admin` with the printed password, and change it.
 
-Add optional sidecars by passing profiles:
+Add optional sidecars by passing profiles. The profiles are `core` (always), `guard` (PII detection),
+`classify` (topic classifier), `local-llm` (Ollama) and `analytics` (Umami website analytics). The
+profiles you choose are saved as `PROFILES=` in `.env` and reused by every later run:
 
 ```bash
 PROFILES="core guard" ./selfhost.sh   # adds the PII guard
@@ -46,11 +48,19 @@ PROFILES="core local-llm" ./selfhost.sh
 ```
 
 Then set `OLLAMA_URL=http://ollama:11434` in `.env`, restart, and download a model
-from **Admin → AI → Providers → Local models**. Full guide:
-[Local models](Local-models-self-hosted-LLMs).
+from **Admin → AI → Providers → Local models**. The Ollama port is published on loopback only, and
+the container runs CPU-only unless you uncomment the GPU reservation in the compose file. For a
+runtime you already operate, set `VLLM_URL`, `LLAMACPP_URL` or `LOCAL_LLM_URL` (with optional
+`LOCAL_LLM_TYPE` and `LOCAL_LLM_API_KEY`) instead; the compose file passes these through, and the
+server registers the provider at boot. Full guide: [Local models](Local-models-self-hosted-LLMs).
 
 This runs in `DEPLOYMENT_MODE=self-hosted`: no billing, and paid features unlock when you activate a
 server-wide licence key (see [Activate a licence](#activate-a-licence-unlock-paid-features)).
+
+The stack publishes the server on `127.0.0.1:3001` only (`SERVER_BIND_HOST`), the web UI on
+`CLIENT_PORT` (default `5176`), and the optional sidecars on loopback: guard `8100`, classify `8300`,
+Ollama `OLLAMA_PORT` (default `11434`) and Umami `UMAMI_PORT` (default `3000`). Self-hosted
+`ALLOW_SIGNUPS` defaults to `false`.
 
 ### What the core profile starts
 
@@ -59,7 +69,8 @@ server-wide licence key (see [Activate a licence](#activate-a-licence-unlock-pai
 | Bee Flow server (API) | `ghcr.io/bee-flow/server` | `localhost:3001` |
 | Web UI (`agent-hub`) | `ghcr.io/bee-flow/agent-hub` | `localhost:5176` |
 | PostgreSQL + pgvector | `pgvector/pgvector:pg15` | internal |
-| Object storage (RustFS) | `rustfs/rustfs` | internal |
+| Object storage (RustFS) | `rustfs/rustfs:1.0.0` | internal |
+| Headless browser sidecar | `ghcr.io/bee-flow/pwt-runner` | internal (private network shared with the server) |
 
 Health check once it's up:
 
@@ -78,18 +89,22 @@ The stack uses **three** Postgres databases on the same instance:
 | `monitoring_db` | Long-tail metrics | `MONITORING_DATABASE_URL` |
 
 `docker/init-db.sh` (bind-mounted into the Postgres container, and materialised by `selfhost.sh` if
-missing) creates the two auxiliary databases and enables the `pgvector` extension on first start.
+missing) creates the two auxiliary databases (plus an `umami` database for the `analytics` profile)
+and enables the `pgvector` extension in `beeflow_core` and `beeflow_tasks` on first start. It runs
+only when the Postgres volume is new.
 
 ## Activate a licence (unlock paid features)
 
-Self-hosted installs run on the free **community** tier by default — **no licence key is required**, and
-community is a fully usable floor (chat, knowledge bases, multi-user, the Nextcloud connector). You only
-need a licence to unlock premium features (automations, meeting notes, guardrails, and more).
+Self-hosted installs run on the **Free** tier by default — **no licence key is required**, and
+Free is a fully usable floor (chat, knowledge bases, multiple users and groups, the Nextcloud
+connector, automations for personal use). A licence unlocks the higher tiers (Starter, Pro and
+Enterprise), each of which includes everything in the tiers before it.
 
-To unlock enterprise features for the whole install, sign in as a super-admin → **Admin → Licence** →
-paste your **server-wide** licence key (a JWT issued by Bee Flow, or an admin-issued blob). Pricing and
-keys are at [beeflow.nl](https://beeflow.nl); see [Applying a licence key](Applying-a-licence-key). To
-verify production keys, set `LICENSE_PUBLIC_KEY` (or `LICENSE_PUBLIC_KEY_FILE`) in `.env`.
+To unlock a higher tier for the whole install, sign in as a super-admin → **Admin → Server licence** →
+paste your **server-wide** licence key (a JWT issued by Bee Flow, or an admin blob that starts with `beeflow-admin-v1.`). Keys are available at
+[beeflow.nl](https://beeflow.nl); see [Applying a licence key](Applying-a-licence-key). To
+verify production keys, set `LICENSE_PUBLIC_KEY` (or `LICENSE_PUBLIC_KEY_FILE`) in `.env`;
+`LICENSE_JWKS_URL` is an alternative that fetches the keys from an endpoint.
 
 ## Connect your Nextcloud
 
@@ -125,36 +140,27 @@ opt-in per Nextcloud and is reversible (a bad URL rolls back to the previous tar
 ## Manual / advanced installs
 
 - **Build from source:** clone the repo and use `docker-compose.yml` (it builds the server, web UI,
-  guard and browser images from your checkout) instead of the registry compose file.
+  guard, classify and browser images from your checkout) instead of the registry compose file.
+- **Docker socket (off by default):** the server does not get the host's Docker socket, because
+  whoever holds it controls the host. Features that need it are the guard installer in the admin UI,
+  the browser-runner fallback, Docker-backed Hub modules and the full-tier webpage runtime. Opt in
+  once with `DOCKER_SOCKET=1 ./selfhost.sh`; it layers `docker-compose.docker-socket.override.yml`
+  onto the stack and is saved in `.env`.
 
 ## Reverse proxy + TLS
 
-To expose the install on a public hostname, terminate TLS in a reverse proxy.
-
-> [!TIP]
-> **Easy install topology**
->
-> With the [easy install](#easy-install-recommended), the `agent-hub` container already serves the SPA **and**
-> proxies `/api`, `/auth`, `/agents`, `/ai` to the server internally. So you only need to reverse-proxy
-> your domain to the **agent-hub** container (`localhost:5176`) — no per-path rules required:
->
-> ```caddyfile
-> bee-flow.example.com {
->     reverse_proxy 127.0.0.1:5176
-> }
-> ```
->
-> The per-path examples below are for the manual/source topology where you serve a static frontend
-> separately and talk to the server on `localhost:3001` directly.
+To expose the install on a public hostname, terminate TLS in a reverse proxy and send **everything**
+to the `agent-hub` container (`localhost:5176`). Its nginx serves the SPA and proxies the API paths
+(`/api`, `/auth`, `/agents`, `/ai`, `/share`, `/mcp`, and the others the app uses) to the server
+internally, so you need no per-path rules and should not route paths to the server yourself.
+Also set `COOKIE_SECURE=true`, `CLIENT_PROTOCOL=https` and `SERVER_PROTOCOL=https` in `.env`, with
+`CLIENT_PUBLIC_HOST` and `SERVER_PUBLIC_HOST` set to your hostname.
 
 ### Caddy (simplest)
 
 ```caddyfile
-beeflow.example.com {
-    handle /api/* { reverse_proxy 127.0.0.1:3001 }
-    handle /auth/* { reverse_proxy 127.0.0.1:3001 }
-    handle /webhook/* { reverse_proxy 127.0.0.1:3001 }
-    handle { root * /var/www/beeflow-frontend; file_server; try_files {path} /index.html }
+bee-flow.example.com {
+    reverse_proxy 127.0.0.1:5176
 }
 ```
 
@@ -162,57 +168,43 @@ beeflow.example.com {
 
 ```nginx
 server {
-    listen 443 ssl http2;
-    server_name beeflow.example.com;
-    ssl_certificate /etc/letsencrypt/live/.../fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/.../privkey.pem;
+    listen 443 ssl;
+    http2 on;
+    server_name bee-flow.example.com;
+    ssl_certificate /path/to/fullchain.pem;
+    ssl_certificate_key /path/to/privkey.pem;
 
-    root /var/www/beeflow-frontend;
-    index index.html;
-
-    location / { try_files $uri /index.html; }
-
-    location /api/ {
-        proxy_pass http://127.0.0.1:3001;
+    location / {
+        proxy_pass http://127.0.0.1:5176;
         proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
         proxy_buffering off;          # SSE
         proxy_read_timeout 600s;
     }
-    location /auth/   { proxy_pass http://127.0.0.1:3001; }
-    location /webhook/{ proxy_pass http://127.0.0.1:3001; }
 }
 ```
 
 The `proxy_buffering off` + `proxy_read_timeout` lines are required for chat streaming to work.
+`TRUST_PROXY_HOPS` (default `1`) is the number of proxies in front of the server. The `agent-hub`
+nginx is the first hop, so your own reverse proxy in front of it makes two: set `TRUST_PROXY_HOPS=2`
+(the compose file does not pass it through from `.env`; add it to the `server` environment in an
+override file), or every visitor shares one rate-limit bucket.
 
 ### Traefik (Docker Compose labels)
 
 ```yaml
 services:
-  beeflow-server:
+  agent-hub:
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.beeflow.rule=Host(`beeflow.example.com`) && (PathPrefix(`/api`) || PathPrefix(`/auth`) || PathPrefix(`/webhook`))"
+      - "traefik.http.routers.beeflow.rule=Host(`bee-flow.example.com`)"
       - "traefik.http.routers.beeflow.tls.certresolver=letsencrypt"
-      - "traefik.http.services.beeflow.loadbalancer.server.port=3001"
-      - "traefik.http.services.beeflow.loadbalancer.server.scheme=http"
+      - "traefik.http.services.beeflow.loadbalancer.server.port=80"
 ```
-
-## Serving the frontend (manual topology only)
-
-The [easy install](#easy-install-recommended) already serves the web UI from the `agent-hub` container — you do not
-need to build it yourself. Build a standalone static bundle only if you want to host the frontend
-elsewhere (CDN, separate static host):
-
-```bash
-# from the agent-hub/ directory of the source repo
-npm install
-VITE_API_URL=https://bee-flow.example.com npm run build   # outputs dist/
-```
-
-Then serve `dist/` from any static host and point it at your server URL.
 
 ## Licence and Nextcloud
 
@@ -222,22 +214,28 @@ Then serve `dist/` from any static host and point it at your server URL.
 
 ## Backups
 
-Everything durable lives in Postgres. Back up daily with `pg_dump`:
+Structured data lives in Postgres, in the [three databases](#three-databases-not-one); uploaded
+documents and meeting recordings live in object storage (the `rustfs-data` volume). Back up the
+databases daily with `pg_dump`, and the volume with your usual volume backup:
 
 ```bash
 # back up each database (beeflow_core holds the bulk of state)
-docker exec -t beeflow-postgres \
-  pg_dump -U beeflow -d beeflow_core -Fc > /backups/beeflow_core-$(date +%F).dump
+for db in beeflow_core beeflow_tasks monitoring_db; do
+  docker exec -t beeflow-postgres \
+    pg_dump -U beeflow -d "$db" -Fc > "/backups/${db}-$(date +%F).dump"
+done
 ```
 
-Restore:
+Restore each database from the same backup run:
 
 ```bash
 cat beeflow_core-YYYY-MM-DD.dump | docker exec -i beeflow-postgres \
   pg_restore -U beeflow -d beeflow_core --clean --if-exists
 ```
 
-The `beeflow-data` volume holds short-lived state only — losing it is recoverable from Postgres on restart.
+The `beeflow-data` volume (`/app/data` in the server container) holds files the server keeps locally,
+such as profile pictures, organisation logos, downloaded Learning Center videos and a licence public
+key file if you placed one there. Include it in your backups if you use any of these.
 
 ## Encryption at rest
 
@@ -287,9 +285,13 @@ docker compose -f docker-compose.from-registry.yml --profile core restart server
 docker compose -f docker-compose.from-registry.yml logs -f server
 ```
 
+`selfhost.sh` also has `--status` (running containers), `--logs`, `--stop` (stops, keeps everything),
+`--down` (removes the containers, keeps the data volumes) and `--uninstall` (removes the containers
+**and** the data volumes; it asks you to type the product name on the terminal).
+
 To move to a new release, don't pull a single service — the stack is released and upgraded as one
-unit (set `TAG`, pull, `up -d`, verify). The full procedure, including backups and rollback:
-[Upgrades](Upgrades).
+unit (set `TAG`, then `./selfhost.sh --upgrade`, or pull, `up -d` and verify by hand). The full
+procedure, including backups and rollback: [Upgrades](Upgrades).
 
 ## Memory sizing
 
@@ -353,7 +355,8 @@ The download limits are also listed under [Environment variables](Environment-va
 - [ ] `DB_PASSWORD` / `RUSTFS_SECRET_KEY` set; Postgres and object storage not exposed publicly
 - [ ] HTTPS in front of the stack (`COOKIE_SECURE=true` once behind TLS)
 - [ ] `LICENSE_PUBLIC_KEY` set if you activate production licence keys
-- [ ] Daily `pg_dump` running and tested-restored at least once
+- [ ] Daily `pg_dump` of all three databases running, `rustfs-data` backed up, and a restore tested at least once
+- [ ] `TAG` pinned to a release tag, not `latest`
 - [ ] At least one model provider key set (in-app, Admin → AI settings)
 - [ ] Rate limit at the reverse proxy (e.g. Caddy `request_body max_size 10MB`, Nginx `limit_req_zone`)
 - [ ] Audit log shipped off-host (Loki / ELK / Splunk) — see [Reference → Telemetry](Telemetry)

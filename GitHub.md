@@ -1,57 +1,45 @@
 # GitHub
 
-Bee Flow connects to GitHub with a personal access token.
-
-> [!WARNING]
-> **There is no GitHub OAuth app flow**
->
-> This page used to describe an OAuth App, an authorisation callback URL at
-> `/auth/github/callback` and `OAUTH_GITHUB_CLIENT_ID` / `OAUTH_GITHUB_CLIENT_SECRET`
-> environment variables. **None of that exists**: no such route is served and
-> those variables are read nowhere in the product. Use a token.
+Bee Flow connects to GitHub with a personal access token. There is no GitHub OAuth app flow: no authorisation callback is served and no OAuth client id or secret is configured.
 
 ## Setup (personal access token)
 
-Paste a fine-grained personal access token in **Settings → Account → Integrations → GitHub → Token**. The token is encrypted at rest.
+1. Create a token at `github.com/settings/tokens` with the **repo** scope.
+2. In Bee Flow, go to **Settings → Connections → GitHub**, paste the token and save. Bee Flow checks it against GitHub and shows the connected username.
 
-Scopes: read access to the repositories you want, plus `read:org` when you use the ISO evidence connector (branch protection, Dependabot SLA, PR approvals, secret scanning, CI). For write operations, add repository write.
+The token is stored per user and encrypted at rest. To disconnect, use the disconnect button on the same row.
 
 ## Tools
 
 | Tool | Purpose |
 |------|---------|
-| `github_list_repos` | List repos the user has access to. |
-| `github_search_code` | Code search across visible repos. |
-| `github_get_file` | Read a file by `owner/repo/path@ref`. |
-| `github_list_issues` | List issues. |
-| `github_get_issue` | Read one issue + comments. |
-| `github_create_issue` | Open an issue. |
-| `github_comment_issue` | Comment. |
-| `github_list_pulls` | List PRs. |
-| `github_get_pull` | Read a PR + reviews. |
-| `github_create_pull` | Open a PR (requires `repo` scope). |
-| `github_list_commits` | Commit history with optional path filter. |
-| `github_get_commit` | One commit, diff included. |
+| `github_list_repos` | List your repositories, optionally filtered by name, with language, stars, update date and visibility. |
+| `github_get_repo` | Details of one repository: description, language, stars, forks, default branch, recent activity. |
+| `github_create_repo` | Create a new repository for the connected user (public or private, optionally with a README). |
+| `github_list_branches` | List the branches of a repository. |
+| `github_list_contents` | List the files and folders in a directory of a repository. |
+| `github_get_file` | Read a file from a repository, on the default branch or a named branch. |
+
+The integration reads repositories and creates new ones. It does not open issues or pull requests and has no code search.
 
 ## Use cases
 
-- "Find all open issues mentioning `regression` in `Bee-Flow/Bee-Flow`."
-- "Summarise the last 5 PRs merged to `main`."
-- "Open an issue titled 'Docs: clarify license refresh' with a description from this conversation."
-- (Automation) On a Talk message containing `bug:`, open a GitHub issue.
+- "List my repositories updated this month."
+- "Show the README of `owner/repo` and the folders in `docs/`."
+- "Create a private repository called `meeting-notes` with a README."
 
-## Rate limits
+## Compliance evidence
 
-GitHub's standard 5000 requests/hour applies to the whole org's traffic through the OAuth app. For high-volume automations, use a GitHub App instead of OAuth — the limits are per-installation.
+The Compliance Center (Enterprise) has its own GitHub evidence connector that reads repository security posture: Dependabot alerts, branch protection, secret scanning, merged pull request reviews and CI results. It reads only counts and flags, never code. It uses a token with these permissions on the repositories you monitor: Metadata, Dependabot alerts, Administration, Pull requests and Actions, all read-only.
 
 ## Privacy
 
-Code snippets pulled by `github_get_file` and search results flow through the Privacy Shield. Custom regex categories (e.g. project codenames, secrets that lint-tools missed) are particularly useful here.
+File contents returned by `github_get_file` are tool results and flow through the [Privacy Shield](Privacy-shield). Custom data types (for example project codenames) are particularly useful here.
 
 ## Common errors
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `403 Resource not accessible by integration` | Token / OAuth scope missing `repo` | Reconnect with `repo` scope. |
-| `404 Not Found` on private repo | User isn't a collaborator | Org owner adds them. |
-| `422 Validation Failed` on issue create | Required field missing | Provide `title` (mandatory). |
+| `A GitHub personal access token is required.` | Empty token field | Paste the token. |
+| `404 Not Found` on a private repository | The token's user has no access to it | Ask the owner to add the user. |
+| `403` on a repository | The token lacks the `repo` scope | Create a token with the `repo` scope and save it again. |

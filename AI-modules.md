@@ -1,91 +1,67 @@
 # AI modules
 
-Built-in AI capabilities exposed as tools — image generation, video generation, music, TTS, transcription, and the local agent-search engine. No external OAuth required; gated only by the corresponding API keys you set in `.env`.
+Built-in AI capabilities exposed as tools — image generation, video generation, music, text-to-speech, sound effects, transcription, web search and the knowledge base search. No OAuth is involved: each module needs an instance-wide API key or backend that an administrator sets up once, and an organisation admin can switch the integration on or off per organisation and group (see [Integrations](Integrations)).
 
 ## Image generation
 
 | Tool | Backend | Notes |
 |------|---------|-------|
-| `image_gen` | Google Veo (default) | Photorealistic + illustration styles. |
+| `generate_image` | Google image model (default `gemini-3.1-flash-image-preview`) | Aspect ratios 1:1, 16:9, 9:16, 4:3, 3:4. |
 
-Set `GOOGLE_VEO_API_KEY` (or your provider). Generated images are stored short-term in Bee Flow's blob store and served via signed URLs that expire in 24h. Add to a Knowledge Base or upload to Files for permanent storage.
+Needs the Google API key under **Admin → AI Configuration → API Keys**. The generated image is shown in the chat.
 
 ## Video generation
 
 | Tool | Backend | Notes |
 |------|---------|-------|
-| `video_gen` | Provider-agnostic | Configurable per org. |
+| `generate_video` | Google Veo 3.1 (default `veo-3.1-generate-preview`) | 4, 6 or 8 seconds (default 8). Optional synchronised audio. |
 
-Sora-class generation is Pro+. Lower-tier plans get static "video stub" previews.
+Uses the same Google API key as image generation.
 
 ## Music
 
 | Tool | Backend | Notes |
 |------|---------|-------|
-| `music_gen` | ElevenLabs Music | Royalty-free instrumental tracks up to 4 min. |
+| `generate_music` | Google Lyria | Instrumental, 5–30 seconds (default 10), 60–180 BPM (default 90). Uses the Google API key. |
+| `elevenlabs_music` | ElevenLabs Music | Songs with or without vocals, 3–600 seconds (default 30); models `music_v1` and `music_v2`. Needs the ElevenLabs API key. |
 
-Requires `ELEVENLABS_API_KEY`.
-
-## Text-to-speech
+## Text-to-speech and sound effects
 
 | Tool | Backend | Notes |
 |------|---------|-------|
-| `tts_speak` | ElevenLabs / Voxtral | Streamed via SSE for low first-byte latency. |
+| `elevenlabs_tts` | ElevenLabs | Reads a text aloud with a chosen voice. |
+| `elevenlabs_sfx` | ElevenLabs Sound Effects | Short sound effects from a description. |
 
-Used by [Voice](Voice). Different from `voice_call` — `tts_speak` is one-shot for a specific message.
+Both need the ElevenLabs API key. Voice chat (push-to-talk and voice call) is a separate feature, see [Voice](Voice).
 
 ## Transcription
 
 | Tool | Backend | Notes |
 |------|---------|-------|
-| `transcribe_audio` | Voxtral (Mistral) / Azure Speech / Azure Whisper / WhisperX self-hosted / local-whisper (whisper.cpp) | Pick under Admin → Integrations → Voice |
+| `transcribe_audio` | The provider chosen under **Admin → Integrations → Transcription → Active Provider** | Speaker labels and timestamps, audio up to 3 hours, optional language and context terms. The audio is an attachment of the message. |
 
-The default is **Voxtral** (Mistral cloud) — fast, multilingual, cheapest per minute. Switch in **Admin → Integrations → Voice → Active Provider**.
+The providers are Voxtral (Mistral cloud, the default), Azure Speech, Azure Whisper and a self-hosted WhisperX or Faster-Whisper server. The tool is offered when a Mistral API key is configured and the integration is on.
 
-For audio capture in the chat UI (voice messages, "press to talk"), the in-process **whisper.cpp** path runs entirely on CPU — no GPU, no API key needed. Toggle via `local_whisper_enabled` config.
+For audio capture in the chat UI (voice messages, "press to talk"), an in-process whisper.cpp path can run entirely on CPU, with no GPU and no API key. Toggle it with the `local_whisper_enabled` setting.
 
-## Sound effects
-
-| Tool | Backend | Notes |
-|------|---------|-------|
-| `sound_effect_gen` | ElevenLabs Sound Effects | 10s clips. |
-
-## Agent Search
+## Web search and knowledge base search
 
 | Tool | Backend | Notes |
 |------|---------|-------|
-| `agent_search` | Self-hosted Agent Search service / Cloud-only / Azure Bing | Web search + page fetch + rerank + cleanup. Picked in **Admin → Integrations → Zoeken**. |
-| `kb_search` | In-process pgvector / remote search-service | KB-only retrieval. Routed by `kb_provider` admin toggle. |
+| `agent_search` | Self-hosted Agent Search service, Cloud-only (Serper plus your providers) or Azure Bing | Web search with page fetch, rerank and cleanup. Picked under **Admin → Integrations → Search**. |
+| `kb_search` | In-process pgvector or a remote search service | Retrieval over knowledge bases only. Routed by the `kb_provider` admin setting. |
+| `browse_web` | Headless browser | Reads and interacts with live, JavaScript-rendered pages. Needs a browser backend (Docker, or `BROWSER_WS_ENDPOINT`). |
 
 The cloud-only path runs the entire SERP → fetch → embed → rerank → cleanup loop inside the Node server using your configured providers (Mistral, OpenAI, Azure, Cohere) plus the in-process CPU rerank/embed models — no GPU box required. See [Web search](Web-search) for setup and provider comparison.
 
 ## Privacy
 
-All AI module outputs go through the Privacy Shield on the way out. Inputs (the prompt you describe) go through too, so generating an image from a prompt with redacted text uses the placeholders ("a sketch of [person_1]'s office").
+Prompts and results of these tools travel through the same [Privacy Shield](Privacy-shield) path as the rest of the chat. Detecting and blocking personal data is available in every tier; tokenising it is Pro and above.
 
 ## Cost
 
-| Module | Approx cost per call |
-|--------|----------------------|
-| `image_gen` (Veo) | $0.02–0.10 |
-| `video_gen` (Sora-class) | $0.50–2.00 per 6-second clip |
-| `music_gen` | $0.30 per minute generated |
-| `tts_speak` | $0.05 per minute synthesised |
-| `transcribe_audio` | $0.005–0.01 per minute |
-| `sound_effect_gen` | $0.01 per clip |
+Image, video, music, speech and transcription calls are billed by the provider whose key you configured. Check that provider's current rates.
 
-Pricing varies by provider and tier — check the provider's current rates.
+## Licence
 
-## Tier gating
-
-| Module | Min tier |
-|--------|----------|
-| `agent_search` | Community |
-| `image_gen` | Community |
-| `tts_speak` | Pro (voice feature) |
-| `transcribe_audio` | Pro |
-| `music_gen` | Pro |
-| `video_gen` | Pro |
-| `sound_effect_gen` | Pro |
-
-(Community has limited monthly quota for image gen; Pro+ uses your provider quota.)
+All built-in integrations, including the AI modules, are part of every licence (Free and above). Voice chat (push-to-talk and voice call) is available from Starter.

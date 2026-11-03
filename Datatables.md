@@ -7,12 +7,9 @@ canvas: a table outlives the automation that created it.
 
 URL: `/app/studio/datatables` · one table opens at `/app/studio/datatables/:id`.
 
-**Tier:** Community. The section is gated on the `automations` entitlement — the same
-one the server puts in front of `/api/datatables` — and `automations` is part of the
-free Community core. A Community organisation therefore sees Datatables in full.
-*Sharing* a table is the separate paid line (`automation_sharing`, Enterprise) and is
-refused per request, never by hiding the section: reading your own rows must not stop
-working when a licence lapses.
+**Tier:** Free and up for your own data tables, in full. *Sharing* a table and *retention windows* are Pro and up.
+They are refused per request, never by hiding the section: reading your own rows must not stop
+working when a licence lapses. Using a data table as a knowledge source is Starter and up.
 
 ## The list
 
@@ -35,7 +32,7 @@ working when a licence lapses.
 
 | Field | Notes |
 |---|---|
-| What kind of table? | *An ordinary table* (you decide the columns) or *Web service answers* (fixed columns, written by the "remember answers in a table" tick on a **Call a web service** step) |
+| What kind of table? | *An ordinary table* (you decide the columns), *Web service answers* (fixed columns, written by the "remember answers in a table" tick on a **Call a web service** step) or *A table from Nextcloud* (see below) |
 | Name | |
 | Technical name | Lowercase letters, numbers and underscores. Renaming it later means moving the data |
 | What is it for? | **Required** for an ordinary table — the sentence goes into your organisation's processing record |
@@ -95,6 +92,23 @@ this table…** — the one place it lives.
 
 Deleting opens a dialog that names what depends on the table and asks you to type its
 name even when nothing does, because a table *is* data — its rows go with it.
+
+## Tables from Nextcloud
+
+If Nextcloud Tables is switched on for your organisation and you gave Bee Flow access to it
+(**Settings → Connections → Nextcloud**), you can link a Nextcloud table or view. The
+**Link tables from Nextcloud** wizard has the steps Tables, Names & columns, Relations and
+Review. Bee Flow keeps a copy of the rows in step with Nextcloud and automations and apps use it
+like any other table:
+
+- The columns are Nextcloud's: change them there and the next refresh brings them over.
+- Rows you change here are changed in Nextcloud, as the account that linked the table.
+- Changes in Nextcloud show up within seconds while the table is open, and the table is
+  checked every minute in the background. The copy is capped at a number of rows; link a
+  filtered view for a large table.
+- Rows are not aged out, so there is no retention window. A Nextcloud tab shows the
+  link status, **Refresh now** and **Unlink this table** (which removes only the copy).
+- You can add relations between linked tables by matching a column of each.
 
 ## Build it with AI
 

@@ -5,27 +5,26 @@ A 30 000 ft view of the Bee Flow stack.
 ## System diagram
 
 ```
-                     Browser
+                     Browser / desktop / mobile client
                        │
               TLS (your reverse proxy)
                        │
           ┌────────────┴────────────┐
           ▼                         ▼
     ┌──────────┐               ┌──────────┐
-    │  Hive    │   REST + SSE  │  Server  │
-    │ frontend │ ◀───────────▶ │  3101    │
-    │  (React) │               └────┬─────┘
-    └──────────┘                    │
-                              ┌─────┼─────┐
-                              ▼     ▼     ▼
-                          ┌──────┐ ┌────┐ ┌─────────┐
-                          │Postgres│ │Redis│ │SMTP / │
-                          │  16  │ │  7 │ │OAuth/ │
-                          └──────┘ └────┘ │license/ │
-                                          │..       │
-                                          └─────────┘
+    │Agent Hub │   REST + SSE  │  Server  │
+    │ frontend │ ◀───────────▶ │  :3001   │
+    │ (React,  │               └────┬─────┘
+    │  nginx)  │                    │
+    └──────────┘          ┌─────────┼──────────┐
+                          ▼         ▼          ▼
+                    ┌──────────┐ ┌──────┐ ┌──────────┐
+                    │ Postgres │ │RustFS│ │ Redis    │
+                    │ 15 +     │ │ (S3) │ │ (optional│
+                    │ pgvector │ └──────┘ │  cache)  │
+                    └──────────┘          └──────────┘
                               ▲
-                              │ HMAC tenant key
+                              │ HMAC (X-Beeflow-Sig) + JWT
                               │
                   ┌─────────────────────┐
                   │ Connector (NC ExApp)│  (optional, Nextcloud-only)
@@ -39,12 +38,28 @@ A 30 000 ft view of the Bee Flow stack.
                        └──────────────┘
 ```
 
+The server also makes outbound calls to the model providers, SMTP, OAuth providers and, only when configured, a licence server.
+
+The default self-host stack (`docker-compose.from-registry.yml`, started by `selfhost.sh`) has these services:
+
+| Service | Profile | Purpose |
+|---------|---------|---------|
+| `postgres` | `core` | `pgvector/pgvector:pg15`: durable state and vector index. |
+| `rustfs` | `core` | RustFS, S3-compatible object storage for files. |
+| `server` | `core` | The Node.js API (default port 3001, bound to loopback unless `SERVER_BIND_HOST` is set). |
+| `agent-hub` | `core` | The React SPA behind nginx (default host port 8080). |
+| `browser` | `core` | Headless Playwright browser (`pwt-runner`) that the server drives for web browsing and page capture. |
+| `guard-service`, `guard-redis` | `guard` | Local PII detection and its cache. |
+| `classify-service` | `classify` | Zero-shot topic classifier. |
+| `ollama` | `local-llm` | Optional local model runtime. |
+| `umami` | `analytics` | Optional website analytics for the CMS. |
+
 Optional sidecars (used when configured):
 
 | Sidecar | Image | Purpose |
 |---------|-------|---------|
-| Guard service | `ghcr.io/bee-flow/guard-service` | Local CPU PII detection (GLiNER multi-PII). Probed at `GUARD_SERVICE_URL`. |
-| Classify service | `ghcr.io/bee-flow/classify` | Zero-shot topic classifier for the Condition node's "is about" rule (CPU). Opt-in via `CLASSIFY_SERVICE_URL`. |
+| Guard service | `ghcr.io/bee-flow/guard` | Local CPU PII detection (GLiNER multi-PII), port 8100. Probed at `GUARD_SERVICE_URL`. Requires `SERVICES_API_KEY`. |
+| Classify service | `ghcr.io/bee-flow/classify` | Zero-shot topic classifier for the Condition node's "is about" rule (CPU), port 8300. Opt-in via `CLASSIFY_SERVICE_URL`. |
 
 The server itself runs fine with none of these. Each sidecar plugs in at a single env var.
 
@@ -61,22 +76,22 @@ The default knowledge-base pipeline, web search and reranking all run in-process
 
 | Layer | Tech |
 |-------|------|
-| Durable state | Postgres 16+ — users, orgs, agents, conversations, KB chunks (or pointers), automation runs, audit log |
-| Cache + sessions | Redis 7 (optional but recommended) |
-| Message bus | Postgres `LISTEN/NOTIFY` for in-process events; Redis pub/sub for cross-replica |
-| Vector index | pgvector (default) or external (via a remote search service) |
-| Object storage | Disk on the server (small images) or S3-compatible if configured |
-| Audit log | Postgres tables; SIEM webhook for off-host shipping |
+| Durable state | Postgres 15+ with pgvector — users, orgs, agents, conversations, KB chunks (or pointers), automation runs, audit log |
+| Cache + sessions | Redis 7 (optional): with `REDIS_URL` unset, sessions live in Postgres |
+| Message bus | Postgres `LISTEN/NOTIFY` for config invalidation; Redis for cross-replica events |
+| Vector index | pgvector (default) or external (via a remote search service). The default embedding model is bge-m3 |
+| Object storage | RustFS (S3-compatible), bundled in the self-host stack |
+| Audit log | Postgres tables |
 
 ## Control plane
 
 | Layer | Tech |
 |-------|------|
-| Auth | JWT (ECDSA P-256 for licence, HMAC-SHA256 for sessions); OAuth 2.0; SAML 2.0 |
-| Migrations | Forward-only, applied at server startup; `automatic_migrations` flag governs auto-apply |
-| Background jobs | In-process scheduler; cron at the OS level for the connector |
-| Health checks | `/api/health`, `/api/guard/health` |
-| Telemetry | `console`-based logging today; ticket-assistant exposes Prometheus metrics. Global OTel/Prometheus is on the roadmap — see [Telemetry](Telemetry). |
+| Auth | Server-side sessions; OAuth 2.0; SAML 2.0; OPAQUE for passwords; licence keys are RS256 JWTs; connector requests are signed with HMAC-SHA256 |
+| Migrations | Applied at server startup (`server/boot/bootMigrations.js`, recorded in `schema_migrations`); `cd server && npm run db:migrate` runs them by hand |
+| Background jobs | In-process schedulers (`server/jobs/`) |
+| Health checks | `GET /api/health`, `GET /api/guard/health` |
+| Telemetry | JSON logs (`server/telemetry/log.js`); optional admin metrics endpoint and OpenTelemetry export, off by default. See [Telemetry](Telemetry). |
 
 ## Trust boundaries
 
@@ -111,21 +126,28 @@ The default knowledge-base pipeline, web search and reranking all run in-process
 └──────────────────────────────────────────────────────────┘
 ```
 
-## Repositories
+## Repository layout
 
-| Repo | Contents | Licence |
-|------|----------|---------|
-| `Bee-Flow/Bee-Flow` | Server (Node.js + Express) | SUL |
-| `Bee-Flow/hive` | Frontend (React + Vite) | SUL |
-| `Bee-Flow/connector` | NC ExApp (Node.js + Express, Docker) | AGPL-3.0 |
-| `Bee-Flow/docs` | This site | CC-BY-4.0 + MIT |
-| `Bee-Flow/guard-service` | PII guard sidecar (Python + FastAPI) | Apache-2.0 |
-| License server (private repository) | Licence-key minting service and module hub | **PRIVATE** (Bee Flow B.V.) |
+Everything lives in one repository, [Bee-Flow/Bee-Flow](https://github.com/Bee-Flow/Bee-Flow).
+
+| Directory | Contents | Licence |
+|-----------|----------|---------|
+| `server/` | API (Node.js 22, Express 5) | SUL |
+| `agent-hub/` | Frontend SPA (React 19, Vite) | SUL |
+| `desktop/` | Electron desktop client; loads the SPA from the server | SUL |
+| `mobile/` | Native Android client (Expo / React Native) | SUL |
+| `nextcloud-connector/` | Nextcloud ExApp | AGPL-3.0-or-later |
+| `guard-service/` | PII detection sidecar (Python, FastAPI) | SUL |
+| `classify-service/` | Topic classification sidecar (Python, FastAPI) | SUL |
+| `hub-module-sdk/` | Build, pack and sign Bee Flow Hub modules | see the repository `LICENSE.md` |
+| `docs/` | Documentation source, published to the GitHub wiki | |
+
+The licence server (it mints licence keys and hosts the module hub) is a separate, private service run by Bee Flow B.V.
 
 ## Key request flow — a chat turn
 
 ```
-1. Browser POST /agents/:id/chat/stream with { message, conversationId }
+1. Client POST /agents/:id/chat/stream with { message, conversationId }
    │
    ▼
 2. Server: checks the session → resolves user, org, agent, tier
@@ -140,8 +162,8 @@ The default knowledge-base pipeline, web search and reranking all run in-process
 5. Server: streams to model provider (Anthropic / OpenAI / ...)
    │
    ▼
-6. Model emits tool calls → server dispatches to integrations/*.js
-   │  (each tool call may go through HMAC /nc/* proxy or OAuth provider)
+6. Model emits tool calls → server dispatches to the integrations (`server/integrations/`, `server/core/integrations/`)
+   │  (each tool call may go through the connector or an OAuth provider)
    │
    ▼
 7. Tool results streamed back → model continues
@@ -159,7 +181,7 @@ The default knowledge-base pipeline, web search and reranking all run in-process
 1. Admin clicks Install in NC App Store
    │
    ▼
-2. AppAPI pulls ghcr.io/bee-flow/connector → starts container on :23000
+2. AppAPI pulls ghcr.io/bee-flow/connector → starts the container on the port it assigns (APP_PORT)
    │
    ▼
 3. AppAPI POST /init → connector returns 200 immediately

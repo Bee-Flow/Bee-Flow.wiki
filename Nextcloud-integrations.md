@@ -1,92 +1,79 @@
 # Nextcloud integrations
 
-Path: **Admin → Nextcloud integrations**.
+Path: **Settings → Organisation → Integrations → Settings** tab, in the **Nextcloud integrations** panel. It is shown for organisations bound to a Nextcloud instance. All built-in integrations, Nextcloud among them, are available on every licence.
 
-This panel controls which of the 11 Nextcloud integrations are available, at three levels: org-wide default, per-group override, and ultimately what each user sees.
+The panel controls which of the 14 Nextcloud tools are available, at three levels: org-wide default, per-group exception, and what each user ends up with.
+
+The **Access** tab next to it (who gets which integration) is described in [Beta features](Beta-features#grants).
 
 ## Three-layer model
 
 ```
 ┌───────────────────────────────────┐
-│ 1. Org default                    │  Tick boxes — what's on for the whole org
+│ 1. Org-wide                       │  Checkboxes: what is on for the whole org
 ├───────────────────────────────────┤
-│ 2. Per-group disable list         │  Specific groups can DISABLE org-on tools
+│ 2. Per-group exceptions           │  Specific groups can DISABLE org-on tools
 ├───────────────────────────────────┤
-│ 3. Resolved per user              │  User sees a tool if AT LEAST ONE of
+│ 3. Resolved per user              │  User keeps a tool if AT LEAST ONE of
 │                                   │  their groups still allows it
 └───────────────────────────────────┘
 ```
 
-The rule for layer 3 is **enable wins** — if a user is in two groups, one disabling Mail and one allowing Mail, the user gets Mail. Disabling for everyone means disabling in *every* group the user belongs to.
+The rule for layer 3 is **enable wins**: if a user is in two groups, one disabling Mail and one not, the user gets Mail. Disabling a tool for a person means disabling it in *every* group they belong to.
 
-## Tab 1 — Org default
+## Org-wide
 
-A grid of the 11 integrations with on/off toggles:
+A grid of checkboxes, one per integration. Click **Save** to store the selection; it becomes the default for every member unless a group exception applies.
 
-| Integration | Default |
-|-------------|:-------:|
-| Files & WebDAV | ✅ |
-| Mail | ✅ |
-| Calendar | ✅ |
-| Contacts | ✅ |
-| Deck | ✅ |
-| Talk | ✅ |
-| Notes | ✅ |
-| Tasks | ✅ |
-| Activity | ✅ |
-| Notifications | ✅ |
-| User Status | ✅ |
+| Integration | What it covers |
+|-------------|----------------|
+| Files & WebDAV | List, search, read, upload and share files |
+| Calendar | CalDAV events |
+| Contacts | CardDAV contacts |
+| Deck | Boards, stacks, cards, labels, comments |
+| Mail | Read and send mail through Nextcloud Mail |
+| Notifications | List and dismiss notifications |
+| Talk | Chat rooms, messages, reactions |
+| Tasks | VTODO tasks via CalDAV |
+| Notes | Plain-text and Markdown notes |
+| Activity | Read-only feed of recent file changes, shares, mentions |
+| Tables | Tables, columns and rows |
+| Forms | Forms and their submissions |
+| Teams | Teams/Circles: list, create, manage members, share with a team |
+| User Status | Get, set and clear availability and custom message |
 
-Saving here sets the org's `enabledIntegrations` array. This becomes the **default** for users unless overridden by their groups.
+## Per-group exceptions
 
-## Tab 2 — Per-group overrides
+One row per group (Nextcloud-synced and native). Expand a group and tick the tools to **disable** for its members; the row shows a **{n} disabled** count. Groups inherit the org-wide setting unless something is ticked.
 
-A table with one row per group (NC-synced + Bee Flow-native). For each group, a multi-select of integrations to **disable** for its members.
+If no Nextcloud groups are listed, none are synced yet. Sync runs automatically every 6 hours, or use **Sync now** in **Settings → Organisation → Nextcloud Sync**.
 
-Examples:
+### Walkthrough: disable Mail for interns
 
-| Group | Disabled integrations |
-|-------|------------------------|
-| `interns` | Talk, Mail |
-| `finance` | (none) |
-| `engineering` | (none — they get everything) |
+1. Go to **Settings → Organisation → Integrations → Settings**.
+2. In **Per-group exceptions**, expand the `interns` group.
+3. Tick **Mail**.
 
-The UI shows a count of affected users next to each group, so you can see the blast radius before saving.
-
-## Walkthrough — disable Mail for interns
-
-1. Go to **Admin → NC integrations → Per-group**.
-2. Find the `interns` group row.
-3. In the multi-select, add **Mail**.
-4. Save.
-
-Effect: every `interns` member loses access to `nextcloud_mail_*` tools — even if they're also in another group. Wait — that's wrong. **Enable wins**. If an intern is *also* in `engineering`, and engineering doesn't disable Mail, they keep it. To truly remove Mail, disable it everywhere they're a member.
-
-In practice, design groups so users belong to exactly one "feature tier" group. The intuitive behaviour ("they're an intern, they shouldn't have Mail") works when interns are *only* in `interns` — and you separately decide whether to also disable Mail in any group they happen to also be in.
+Effect: members of `interns` lose Mail, **unless** they are also in another group that does not disable it. Enable wins. To remove Mail from a person completely, disable it in every group they belong to. Design groups so that people sit in one "feature tier" group where you can.
 
 ## Edge cases
 
 | Situation | Behaviour |
 |-----------|-----------|
-| User belongs to no groups | Org default applies. |
-| Org has integration disabled | All groups inherit; per-group overrides become moot for that integration. |
-| User loses all groups | Org default applies. |
-| Group is deleted | Its disable list disappears; users may regain access. |
+| User belongs to no groups | Org-wide setting applies. |
+| Org has the integration off | It is off for everyone; group exceptions are moot for that tool. |
+| Group is deleted | Its exception list disappears; members may regain access. |
 
 ## Per-tool exceptions
 
-If you need finer granularity than per-integration (e.g. "Sales can read Mail but not draft / send"), do it at the **agent level**: build an agent with `nextcloud_mail_search` + `nextcloud_mail_read` enabled but not `nextcloud_mail_compose` / `_send`. Then share that agent with the Sales group.
+If you need finer control than per integration (for example "Sales can read Mail but not send"), do it at the agent level: build an agent with `nextcloud_mail_search` and `nextcloud_mail_read` enabled but not the compose and send tools, then share that agent with the Sales group.
 
-## Lock per-user override
+## Where it is stored
 
-By default, individual users can re-enable disabled integrations at the user level (**Settings → Account → Integrations**). To prevent this, toggle **Lock user-level overrides** in the Org default tab. Useful for compliance.
-
-## Source of truth
-
-The settings live in Postgres on the org row (`enabledIntegrations` array) and on each group row (`disabled_integrations` array). The runtime resolution happens in `server/core/integrationTools.js` at every chat turn — no server restart needed.
+The org-wide list sits on the organisation (`enabledIntegrations`); each group carries its own `disabled_integrations` list. The resolution runs on every chat turn, so no restart is needed.
 
 ## Related
 
-- [Connector → Permissions & scopes](Permissions-and-access-scope) — what each scope grants.
-- [Integrations → catalog](Integrations) — full list of available integrations.
-- [Integrations → Nextcloud Files](Nextcloud-Files-and-WebDAV) — and the 10 sibling pages.
+- [Connector → Permissions & scopes](Permissions-and-access-scope): what each scope grants.
+- [Integrations → catalog](Integrations): all available integrations.
+- [Integrations → Nextcloud Files](Nextcloud-Files-and-WebDAV) and its sibling pages.

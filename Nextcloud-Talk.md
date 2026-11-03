@@ -1,28 +1,32 @@
 # Nextcloud — Talk
 
-[Nextcloud Talk](https://apps.nextcloud.com/apps/spreed) (Spreed) is the chat / video-meeting app. Bee Flow can list rooms, post messages, react.
+[Nextcloud Talk](https://apps.nextcloud.com/apps/spreed) (Spreed) is the chat / video-meeting app. Bee Flow can list rooms, read and post messages, react, run polls, share files and start or stop call recordings.
 
 | | |
 |---|---|
 | Integration ID | `nextcloud-talk` |
 | Auth | NC session |
 | Required NC app | `spreed` |
-| Required scope | `TALK` |
+| Access scope | Per user: off, only selected conversations, or everything |
 | Source | `server/integrations/nextcloudTalkTools.js` |
 
 ## Tools
 
 | Tool | Purpose |
 |------|---------|
-| `nextcloud_talk_list_rooms` | List rooms the user is in. |
-| `nextcloud_talk_get_room` | Room details + participant list. |
-| `nextcloud_talk_send_message` | Post a message. |
-| `nextcloud_talk_get_messages` | Read recent messages. |
-| `nextcloud_talk_search_messages` | Full-text search across rooms. |
-| `nextcloud_talk_react` | Add an emoji reaction. |
-| `nextcloud_talk_set_typing` | Send a typing indicator. |
-| `nextcloud_talk_create_room` | Create a new public / group / one-to-one room. |
-| `nextcloud_talk_invite` | Invite a user to a room. |
+| `nextcloud_talk_list_rooms` | List the user's conversations with unread counts. |
+| `nextcloud_talk_get_room` | Details of one room. |
+| `nextcloud_talk_list_participants` | Participants of a room, with participant type and in-call flags. |
+| `nextcloud_talk_create_room` | Create a room (one-to-one, group or public). |
+| `nextcloud_talk_list_messages` | Read recent messages of a room. |
+| `nextcloud_talk_search_messages` | Search messages across all rooms. |
+| `nextcloud_talk_send_message` | Post a message, optionally as a reply or silent. |
+| `nextcloud_talk_delete_message` | Delete a message you sent. |
+| `nextcloud_talk_add_reaction` / `nextcloud_talk_remove_reaction` | Add or remove an emoji reaction. |
+| `nextcloud_talk_mark_read` | Mark a room as read up to a message. |
+| `nextcloud_talk_create_poll` / `nextcloud_talk_get_poll` / `nextcloud_talk_vote_poll` / `nextcloud_talk_close_poll` | Run a poll in a room. |
+| `nextcloud_talk_share_file` | Share a Nextcloud file into a room as an attachment. |
+| `nextcloud_talk_start_recording` / `nextcloud_talk_stop_recording` | Start or stop the recording of the active call (moderators only; needs the Talk recording backend). |
 
 ## Endpoints
 
@@ -39,7 +43,7 @@ POST /ocs/v2.php/apps/spreed/api/v1/reaction/{token}/{messageId}
 - "Post a message in `#engineering` thanking @alice for the PR."
 - "Summarise yesterday's chat in `#general`."
 - "Create a one-to-one room with bob and post 'are you free for 5 min?'."
-- (Automation) On NC `UserCreatedEvent`, post a welcome in `#welcome`.
+- (Automation) Every Friday, post a summary of the week's completed Deck cards in a team room.
 
 ## Bots
 
@@ -47,11 +51,11 @@ Bee Flow can run as a Talk bot — give it a service account, set up a dedicated
 
 ## Privacy
 
-Message bodies are scanned by the Privacy Shield. In Strict mode, message author names tokenise as `[person_N]` to the model.
+Message bodies are tool results and are scanned by the [Privacy Shield](Privacy-shield) before they reach the model. Where tokenising is on (Pro and above), personal data is replaced by placeholders.
 
 ## Common errors
 
 | Error | Cause | Fix |
 |-------|-------|-----|
 | `Room is read-only` | Talk room locked by mod | Mod unlocks. |
-| `Cannot send to one-to-one with self` | Trying to message yourself | Use `nextcloud_notes_create` for self-notes. |
+| Cannot message yourself | Trying to start a one-to-one room with yourself | Use `nextcloud_notes_create` for self-notes. |

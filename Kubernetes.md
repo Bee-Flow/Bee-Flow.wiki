@@ -23,7 +23,8 @@ The images are the same public ones the compose install pulls — per service, f
 | Server (Deployment) | `ghcr.io/bee-flow/server` | `3001` | Core API. Durable state lives in Postgres + object storage, not in the pod. |
 | Web UI (Deployment) | `ghcr.io/bee-flow/agent-hub` | `80` | nginx: serves the SPA **and** proxies `/api`, `/auth`, `/agents`, `/ai` to the server. |
 | PostgreSQL + pgvector | `pgvector/pgvector:pg15` | `5432` | StatefulSet, or a managed Postgres with the `pgvector` extension. |
-| Object storage | `rustfs/rustfs` (or any S3) | `9000` | Required — documents and meeting recordings live here. |
+| Object storage | `rustfs/rustfs:1.0.0` (or any S3) | `9000` | Required — documents and meeting recordings live here. |
+| Browser sidecar | `ghcr.io/bee-flow/pwt-runner` | `9222` | Headless browser for web browsing and page ingestion. Same tag as the server (its Playwright must match). Reachable only from the server pod; serves at the secret path `BROWSER_WS_PATH`. |
 | Guard (optional) | `ghcr.io/bee-flow/guard` | `8100` | Privacy Shield PII detection. CPU, ~1.2 GB model at start-up. |
 | Classify (optional) | `ghcr.io/bee-flow/classify` | `8300` | Zero-shot topic classifier for the Condition node. CPU only. |
 
@@ -46,6 +47,12 @@ The server is configured entirely through environment variables. Mirror the `ser
 - **`RUSTFS_ENDPOINT`**, **`RUSTFS_ACCESS_KEY`**, **`RUSTFS_SECRET_KEY`** — object storage.
 - `SERVICES_API_KEY` — shared secret between the server and the sidecars. Required: the guard and classify pods refuse to start without it.
 - `PII_SERVICE_URL` (+ `PII_SERVICE_API_KEY`) — points the server at the guard, if you deploy it.
+- `CLASSIFY_SERVICE_URL` (+ `CLASSIFY_SERVICE_API_KEY`) — the same for the classifier.
+- `BROWSER_WS_ENDPOINT` — `ws://<browser service>:9222/<BROWSER_WS_PATH>`. Treat the path as a secret
+  and keep the browser service unreachable from outside the cluster (the compose file puts it on a
+  network shared only with the server).
+- `DEPLOYMENT_MODE=self-hosted`, plus `LICENSE_PUBLIC_KEY` (or `LICENSE_PUBLIC_KEY_FILE`, `LICENSE_JWKS_URL`)
+  to activate a licence — see [Activate a licence](Docker-Compose#activate-a-licence-unlock-paid-features).
 - `PORT` — the server's listen port (`3001` in the compose setup).
 
 The full variable reference is [Environment variables](Environment-variables). Do not carry over folklore from
@@ -70,7 +77,7 @@ spec:
     spec:
       containers:
         - name: server
-          image: ghcr.io/bee-flow/server:sha-<commit from the release notes>
+          image: ghcr.io/bee-flow/server:<release tag, e.g. v2026.11.02.5>
           ports: [{ containerPort: 3001 }]
           envFrom:
             - configMapRef: { name: beeflow-config }   # non-secret vars
@@ -87,8 +94,9 @@ spec:
 
 Sessions are stored in Postgres, so multiple server replicas work without sticky sessions or
 Redis. The guard needs a generous readiness window (it loads its model before `/ready` goes
-green) — and note it [fails closed](Environment-variables#service-to-service-sidecars): chat is blocked while no guard replica
-is ready, so run two replicas if a restart must not interrupt service.
+green) — and for an organisation that has Privacy Shield set to fail closed, chat is blocked while no
+guard replica is ready, so run two replicas if a restart must not interrupt service. See
+[Service-to-service](Environment-variables#service-to-service-sidecars) for the shared key.
 
 ### Token-signing secrets: leave these to the server
 
@@ -135,8 +143,8 @@ metadata:
 The [upgrade model](Upgrades) is the same as on compose — whole stack, one version, immutable
 tags:
 
-1. Set the server **and** agent-hub Deployments to the new release's `sha-<commit>` tag and let
-   them roll. The server updates its own schema at start; the ladder is idempotent, so old and
+1. Set the server, agent-hub **and** browser Deployments (and any guard or classify Deployment) to the
+   new release's tag, for example `v2026.11.02.5`, and let them roll. The server updates its own schema at start; the ladder is idempotent, so old and
    new replicas can coexist during the rollout.
 2. Verify with the same two endpoints:
    `GET /api/health` (check `appVersion`) and `GET /api/health/schema` (expect

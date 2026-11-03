@@ -1,40 +1,65 @@
-# Beta features
+# Beta features and access
 
-Path: **Admin → Beta features**.
+Path: **Admin → Access** (Access & Permissions). Organisation admins manage their own organisation; platform admins get an organisation picker and can manage any organisation.
 
-Beta features are flags for capabilities that are stable enough to ship but not ready for default-on. They're per-org — you opt in for your tenant only.
+The page decides which capabilities the people in an organisation actually get. It has two sections: **Grants** and **Ceiling**.
 
-## Available flags
+## Ceiling
 
-| Flag | What it enables | Status |
-|------|-----------------|:------:|
-| `feature_notebooks_enabled` | Notebooks: the Notebook document type in Studio → Documents (sources and an assistant that answers from them) | beta |
-| `feature_voice_call_v2` | New full-duplex voice with sub-second latency | beta |
-| `feature_agent_memory_v2` | Improved memory extraction with structured fields | beta |
-| `feature_skills_v2` | Skill composition + dependency graphs | beta |
-| `feature_kb_reranker` | Cross-encoder reranking for KB search | beta |
+The ceiling is what the licence or plan allows the organisation at all:
 
-## How to enable
+- On Bee Flow Cloud it is the organisation's **Subscription plan**.
+- On a self-hosted install it is the **Server licence** plus the global feature switches.
 
-Toggle the flag in the panel and click **Save**. No restart needed — the flag is read on every request.
+Platform admins can edit the ceiling. For organisation admins it is read-only; it shows what the organisation can use. Anything outside the ceiling appears locked in Grants.
 
-## Server defaults
+## Grants
 
-For self-hosters, the *server-wide* default for each flag is set via env vars (see [env reference → Feature flags](Environment-variables#everything-else)). The org panel can only enable a flag that's globally allowed — if the server has `FEATURE_NOTEBOOKS_ENABLED=false`, no org can opt in.
+Grants are additive: a checked capability is **granted**, there is no per-group "disable". A person has a capability if it is granted to **All members**, or to any group they belong to, and it is inside the ceiling. A group therefore inherits everything granted to All members.
 
-## Stability guarantees
+Pick a scope on the left (**All members**, or a group; groups are searchable), then tick capabilities on the right. Changes save by themselves (**Saved**). Capabilities are listed in three categories:
 
-- **Stable** features won't break across minor server versions.
-- **Beta** features may introduce breaking changes between minor versions — read the release notes.
-- **Experimental** features (not listed here, gated behind a separate `BEEFLOW_EXPERIMENTAL=true`) can change without notice.
+| Category | Contents |
+|----------|----------|
+| **Features** | Core product capabilities. |
+| **Beta features** | Capabilities that are opt-in per organisation (below). |
+| **Integrations** | Built-in integrations and MCP servers installed for the organisation. Organisation admins reach these on **Settings → Organisation → Integrations → Access** instead. |
+
+Create groups first under [Users & groups](Users-and-groups#groups-tab).
+
+## Beta features
+
+Current registry of beta and early-access capabilities (names as shown in the panel):
+
+| Name | What it enables |
+|------|-----------------|
+| Meeting Notes | Audio transcription, meeting summaries and action items. Granted to groups, not automatically to everyone. |
+| Advanced Analytics | Extended analytics dashboards and reporting. |
+| Custom Themes | Organisation-level branding and themes. |
+| Skills | Reusable instruction packs for consistent AI task execution. |
+| Flow Model Tier | Multi-stage orchestration chat tier that bootstraps chat-local skills. Needs Skills. |
+| Voice Chat (Beta) | Realtime voice conversation with direct chat or agents (Mistral Voxtral). Needs a Mistral API key. |
+| Swarm Agents | Multi-agent swarms such as Deep Research. |
+| Webpages | AI-built web apps with a per-page database, preview and publishing. |
+| Automations | The conversational automation builder. |
+| Agent schedules | Recurring tasks that run through a specific agent. |
+| Customer Support Inbox (Beta) | Support mailboxes turned into tickets with an AI-drafted reply. |
+| MCP Server Marketplace | Browse, install and manage MCP servers. |
+| App Studio | Internal apps built from a description. |
+| Learning Center | Courses with an AI coach, badges and certificates. |
+| Academy Custom Courses (Beta) | Organisation-authored Academy courses. |
+| Compliance Hub | The [Compliance Center](Audit-and-compliance). |
+| AI Integration Builder | Build custom organisation-scoped integrations (REST or remote MCP) with an AI builder. |
+
+Which licence includes a capability is set by your tier; see the plans at [beeflow.nl](https://beeflow.nl). Installed modules can add further entries.
+
+On Bee Flow Cloud the plan decides which betas an organisation may use, and the per-organisation allow-list cannot be edited by hand (the panel is read-only there). On a self-hosted install a platform admin sets the allow-list per organisation; organisation admins then switch items on within it.
+
+## Stability
+
+- **Stable** features do not break across minor server versions.
+- **Beta** features may change between minor versions; read the release notes.
 
 ## Reporting issues
 
-When a beta feature misbehaves:
-
-1. Reproduce + capture logs (Org → Audit if Enterprise+, otherwise `docker logs beeflow-server`).
-2. File at [https://github.com/Bee-Flow/Bee-Flow/issues](https://github.com/Bee-Flow/Bee-Flow/issues) with the feature flag in the title.
-
-## Promoting beta → stable
-
-When a beta feature graduates, it becomes default-on. The flag stays in the panel for one minor version (so admins can opt-out if it broke their flow), then is removed.
+When a beta feature misbehaves, reproduce it, capture the server log (`docker logs beeflow-server`) and file an issue at [github.com/Bee-Flow/Bee-Flow/issues](https://github.com/Bee-Flow/Bee-Flow/issues) with the feature name in the title.

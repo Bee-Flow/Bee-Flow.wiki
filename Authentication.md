@@ -13,9 +13,13 @@ cannot keep the cookie, and **MCP tokens** that open only the `/mcp` endpoints.
   and a popup, an embedded iframe or the Android app presents it as `X-Session-Token` on every
   request, where the server rebuilds the session from it. It lives one hour by default and 30 days
   for the Android app.
-- MCP token: `Authorization: Bearer bfmcp...`, accepted only by the `/mcp` endpoints (Bee Flow as an
-  MCP server). A user mints and revokes them in Settings (`/api/mcp-tokens`); a token grants what
-  that user can do in chat, limited to the scopes it was given.
+- MCP token: `Authorization: Bearer bfmcp...`, accepted only by the MCP endpoints (Bee Flow as an
+  MCP server): `/mcp`, and `/mcp/studio`, `/mcp/automations` and `/mcp/cms`, which exist only when
+  the operator sets `STUDIO_MCP_ENABLED=1`, `AUTOMATION_MCP_ENABLED=1` or `CMS_MCP_ENABLED=1`. A user
+  mints and revokes them in Settings (`/api/mcp-tokens`); a token grants what that user can do in
+  chat, limited to the servers and level (`read` or `write`) it was given, with an optional expiry
+  and IP allow-list. An organisation admin can restrict MCP access for the whole organisation
+  (`/api/org/mcp-access`). There is no OAuth flow for MCP clients: they send the static token.
 
 ## Ways to obtain credentials
 
@@ -179,7 +183,7 @@ Enterprise SSO today is OpenID Connect / OAuth 2.0:
 |----------|----------|---------|
 | Microsoft Entra ID | OIDC | Enterprise (`sso_saml` capability) |
 | Google Workspace | OIDC | Enterprise (`sso_saml` capability) |
-| Nextcloud | OAuth 2.0 | Community — exempt from the capability gate |
+| Nextcloud | OAuth 2.0 | Free, exempt from the capability gate |
 
 Configure them in **Settings → Organisation → SSO**: a client id and client
 secret per provider, plus the tenant id for Entra. Bee Flow's redirect URI is

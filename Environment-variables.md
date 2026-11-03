@@ -9,6 +9,17 @@ repository — every supported variable is listed there with its rationale:
 
 - [`.env.example`](https://github.com/Bee-Flow/Bee-Flow/blob/main/.env.example) — repository root; what the Compose stack and a dev checkout read.
 - [`server/.env.example`](https://github.com/Bee-Flow/Bee-Flow/blob/main/server/.env.example) — the server's own template.
+- [`.env.selfhost.example`](https://github.com/Bee-Flow/Bee-Flow/blob/main/.env.selfhost.example) — the template `selfhost.sh` copies to `.env` for the registry install.
+
+> [!NOTE]
+> **The compose file passes through only what it lists**
+>
+> `docker-compose.from-registry.yml` hands the server container the variables named in its
+> `environment:` block, filled from `.env`. A variable that is not named there (for example
+> `TRUST_PROXY_HOPS`, `SESSION_MAX_AGE_DAYS`, `SESSION_ROLLING` or `LOG_LEVEL`) has no effect from `.env`
+> alone: add it to the `server` service in a `docker-compose.override.yml`. The compose file also sets
+> its own defaults for a few variables below: `COOKIE_SECURE=false` (set it to `true` behind TLS),
+> `DEPLOYMENT_MODE=self-hosted` and `ALLOW_SIGNUPS=false`.
 
 > [!WARNING]
 > **No silent fallbacks for secrets**
@@ -65,7 +76,7 @@ Postgres instance.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `DEPLOYMENT_MODE` | `cloud` | `cloud` (Bee Flow SaaS — Stripe subscriptions, consumer accounts) or `self-hosted` (customer-run — licence keys, no billing, Community tier by default, organisation domain allow-lists). These are the only two valid values; the retired `private-cloud` is treated as `self-hosted`. |
+| `DEPLOYMENT_MODE` | `cloud` | `cloud` (Bee Flow SaaS — Stripe subscriptions, consumer accounts) or `self-hosted` (customer-run — licence keys, no billing, Free tier by default, organisation domain allow-lists). These are the only two valid values; the retired `private-cloud` is treated as `self-hosted`. |
 
 ## Download size limits
 
@@ -146,7 +157,6 @@ Requests per minute one signed-in user may make on the routes that spend money o
 | `SERVICES_API_KEY` | (none) | Shared secret for calls to the bundled sidecars (guard-service, classify-service). The guard-service and classify-service require it: they enforce it on every request except `/health` and refuse to start without one (`./selfhost.sh` generates it). Set `SERVICES_ALLOW_OPEN=1` on them only to run open on a trusted network. Note it has **no** `GUARD_` prefix on that side. |
 | `PII_SERVICE_URL` | (none — opt-in) | Guard-service base URL, e.g. `http://guard-service:8100`. Unset means PII detection is disabled entirely. |
 | `PII_SERVICE_API_KEY` | falls back to `SERVICES_API_KEY` | Sent as `X-API-Key` to the guard; must match the guard's own `SERVICES_API_KEY`. |
-| `GUARD_SERVICE_URL` | (none — opt-in) | Sidecar health probe for `/api/guard/health`; returns `not-configured` when unset. |
 | `GUARD_MAX_BODY_BYTES` | `33554432` (32 MiB) | On the guard-service: the largest request body it reads, checked before the JSON is parsed (a `413` above it). Sized above `GUARD_PII_HARD_MAX_CHARS` with room for JSON escaping. `0` = no bound. |
 
 ## Observability
@@ -167,7 +177,7 @@ and backfill behaviour — is in `server/.env.example`; see
 
 ## Webpage full-tier runtime (optional)
 
-The full-tier preview for webpage projects runs each project in a throwaway Docker container. It is **off by default** and starts only when `WEBPAGE_FULL_RUNTIME_ENABLED=1` and the server can reach a Docker daemon.
+The full-tier preview for webpage projects runs each project in a throwaway Docker container. It is **off by default** and starts only when `WEBPAGE_FULL_RUNTIME_ENABLED=1` and the server can reach a Docker daemon. The default stack does not give the server the Docker socket (whoever holds the socket controls the host), so also opt in once with `DOCKER_SOCKET=1 ./selfhost.sh`, which layers `docker-compose.docker-socket.override.yml` onto the stack and is saved in `.env`.
 
 The container image, `ghcr.io/bee-flow/webpage-runner`, is **built outside this repository**: this repo contains no Dockerfile for it. The server picks the image in this order:
 

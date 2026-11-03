@@ -2,16 +2,16 @@
 
 ![The Compliance Center overview](images/compliance.png)
 
-> [!WARNING]
+> [!NOTE]
 > **Enterprise tier feature**
 >
-> The Compliance Hub is a licensed feature (`compliance_hub_gdpr`). Self-hosted it requires an Enterprise or Full licence. On Bee Flow Cloud it is governed per subscription plan: the platform operator includes or excludes **Compliance Hub** in a plan's *Included beta features* list, so it can be switched on or off per organisation through the plan its subscription is on.
+> The Compliance Center (GDPR, AI Act, ISO 27001, NIS2, CRA, Data Act, PLD, EAA, DORA, Machinery Regulation and your own frameworks, all included) and exporting the audit log are part of the Enterprise tier.
 
-Paths: **Admin → Compliance**, or for organisation admins and DPOs: **Settings → Organisation → Compliance**. The `dpo` organisation role grants access to the Compliance Hub and monitoring without full admin rights.
+Paths: **Admin → Compliance**, or for organisation admins and DPOs: **Settings → Organisation → Compliance**. The `dpo` organisation role grants access to the Compliance Center and monitoring without full admin rights.
 
-## The Compliance Hub
+## The Compliance Center
 
-Continuous, automated checks against the GDPR and the EU AI Act — currently **21 checks** (15 GDPR, 6 AI Act), re-evaluated every 6 hours, on relevant events (agent published, DLP config changed, DSR submitted, non-EU transfer observed), and on demand.
+Continuous, automated checks per framework, re-evaluated every 6 hours, on relevant events (agent published, DLP config changed, DSR submitted, non-EU transfer observed), and on demand. GDPR, the EU AI Act and ISO 27001 are always on; the other frameworks are enabled per organisation (see below).
 
 Every check declares how its result is established, and the UI labels it:
 
@@ -23,25 +23,32 @@ Every check declares how its result is established, and the UI labels it:
 
 The overall score (0–100, severity-weighted) always shows the split — a passing dashboard supports, but never replaces, legal review.
 
-### Sections
+### The rail
 
-| Section | What it does |
-|---------|--------------|
-| **Overview** | Score ring, GDPR/AI-Act traffic lights, score-over-time trend, top open items, PDF report download. |
-| **GDPR / AI Act** | One card per check: why it matters, how to fix, live evidence, run history with the SHA-256 evidence chain, per-check re-run, and one-click auto-fix where safe (e.g. injecting the Art-50 AI disclosure into agent prompts, behind a confirmation listing the affected agents). |
-| **DSR Inbox** | Data-subject requests with the 30-day Art. 12(3) countdown, status workflow, resolution summaries and a JSON data export per request. |
-| **Incidents** | Breach registry (Art. 33/34): recording starts the 72-hour clock; email the configured breach recipients; record the authority notification (attestation with reference number) and, for high-risk incidents, the data-subject notification. Bulk-decrypt anomalies create a draft incident automatically. |
-| **ROPA** | The Art. 30 register, auto-generated from live configuration (agents → activities, observed egress operators → processors, settings → controller). Review-and-confirm instead of typing; per-operator SCC/DPA attestation; PDF export. |
-| **DPIA** | Art. 35 assessments per high-risk agent (heuristic flags automated-decision keywords, PII categories, external models): quick attestation or a short questionnaire (incl. the Art. 26 human-oversight answer); PDF export per assessment. |
+The left rail has three groups plus the **Overview**.
+
+| Entry | What it does |
+|-------|--------------|
+| **Overview** | Tabs **Status** (score, per-framework scores, top open items), **Calendar** (regulatory dates) and **Reports** (PDF report and other downloads). |
+| **GDPR**, **AI Act**, **ISO 27001** (group *Frameworks*) | Tabs **Checks**, **Timeline** and **Evidence**. One card per check: why it matters, how to fix, live evidence, run history with the SHA-256 evidence chain, per-check re-run, and one-click auto-fix where safe (for example injecting the Art-50 AI disclosure into agent prompts, behind a confirmation listing the affected agents). The AI Act page adds **Systems**: the assessment outcome per agent or automation. |
+| **More frameworks** | Enable or disable further frameworks: NIS2, CRA, Data Act, Product liability, Accessibility (EAA), DORA, Machinery Regulation and **Own frameworks** (custom). Enabling one adds its checks, registers and calendar dates; each appears in the rail once enabled. |
+| **Requests (DSR)** | Data-subject requests with the 30-day Art. 12(3) countdown, status workflow, resolution summaries and a JSON data export per request. Tab **Public form** shows the public request form. |
+| **Incidents & breaches** | Breach registry (Art. 33/34): recording starts the 72-hour clock; email the configured breach recipients; record the authority notification (attestation with reference number) and, for high-risk incidents, the data-subject notification. Bulk-decrypt anomalies create a draft incident automatically. |
+| **Processing register (ROPA)** | The Art. 30 register, auto-generated from live configuration (agents to activities, observed egress operators to processors, settings to controller). Review-and-confirm instead of typing; per-operator SCC/DPA attestation; PDF export. |
+| **DPIAs** | Art. 35 assessments per high-risk agent (heuristic flags automated-decision keywords, PII categories, external models): quick attestation or a short questionnaire (including the Art. 26 human-oversight answer); PDF export per assessment. |
+| **Risk register**, **SoA (Annex A)**, **Policies**, **Audits & reviews**, **Training & competence** | The ISMS registers, described under [ISO 27001](#iso-27001). |
+| **Vulnerability register**, **Data portability** | Optional registers, shown in the rail only when they apply to the organisation. |
+| **Access log** | Sign-in and access-control events; see [Authentication events](#authentication-events-isoiec-27001-a815-a516). |
 | **Settings** | DPO contact, legal bases, data residency, memory-retention window, privacy-notice URL, AI-literacy attestation (Art. 4), breach recipients. A first-run wizard prefills these from your live configuration. Below them, the optional [Chat signals](Chat-signals) card: counts that show whether the Privacy Shield works in chat, never used to evaluate employees, off by default. |
+| **Evidence connectors** | Couple external systems for automatic evidence; see [ISO 27001](#iso-27001). |
 
 ### Public data-subject request form
 
-Data subjects can submit GDPR requests **without an account** at `/privacy/requests` (rate-limited; the organisation is resolved from the subject's email). Link this page from your privacy notice — the URL is shown under Compliance → Settings. Submissions notify org admins and start the 30-day clock; a public status check by reference number + email is included.
+Data subjects can submit GDPR requests **without an account** at `/privacy/requests` (rate-limited; the organisation is resolved from the subject's email). Link this page from your privacy notice — the URL is shown under Requests (DSR) → Public form. Submissions notify org admins and start the 30-day clock; a public status check by reference number + email is included.
 
 ### Deadlines are watched for you
 
-A daily job notifies admins and DPOs about incidents nearing/past the 72-hour window, DSRs older than 25 days, and DPIAs expiring within 30 days.
+A daily job notifies admins and DPOs about incident clocks nearing or past their window (72 hours for a GDPR breach), DSRs close to their deadline, DPIAs and AI Act attestations expiring within 30 days, and upcoming regulatory dates.
 
 ### Evidence chain & exports
 
@@ -49,10 +56,10 @@ Every check run appends an immutable, SHA-256-hashed row to `compliance_evidence
 
 | Export | Where |
 |--------|-------|
-| Compliance report (scores, verification split, all checks + evidence hashes) | Overview → *Download report (PDF)* |
-| ROPA | ROPA → *Download ROPA (PDF)* |
-| DPIA per agent | DPIA → *Download DPIA (PDF)* |
-| DSR data export | DSR Inbox → per request (JSON) |
+| Compliance report (scores, verification split, all checks + evidence hashes) | Overview → Reports → *Download report (PDF)* |
+| ROPA | Processing register (ROPA) → *Download ROPA (PDF)* |
+| DPIA per agent | DPIAs → *Download DPIA (PDF)* |
+| DSR data export | Requests (DSR) → per request (JSON) |
 
 Each PDF footer carries the SHA-256 of its source data, and generating one writes an evidence row — a printed report can be matched against the immutable record it came from.
 
@@ -96,7 +103,7 @@ With neither set the key is random per process and the fingerprints are tagged
 `v1-ephemeral`: they then correlate only within one server process, which the tag
 says on the row rather than letting the counts be read as installation-wide.
 
-Read them under **Compliance → ISO → Sign-in & access log**, filtered by event,
+Read them under **Compliance → Access log**, filtered by event,
 date and account, with a JSON export beside the table. The view is scoped to
 your own organisation: a caller without one is refused rather than shown a
 default, and platform-level events (which belong to no organisation) never
@@ -120,19 +127,17 @@ Leaving it unset keeps IP addresses indefinitely, which is the safe direction fo
 evidence and the wrong one for GDPR minimisation. That trade is yours to make;
 the product will not make it for you.
 
-Not yet shipped for these rows: a SIEM push. See the roadmap below.
-
 Note (EU AI Act Art. 26(6)): activity logs must be retained at least six months — a dedicated check warns when the observed log span suggests early purging.
 
 ## Retention
 
 The **memory retention** window (Compliance → Settings) is enforced automatically for stored user memories by a daily job, with a heartbeat verified by the Art. 5(1)(e) check. Conversation content is **not** auto-deleted; govern it via organisational policy.
 
-## ISO 27001 (Enterprise)
+## ISO 27001
 
-The hub's second framework: switch the rail from **GDPR·AI** to **ISO** for an ISMS workspace built around ISO/IEC 27001:2022. It is designed so that preparing certification needs no separate GRC tool — the honest residue that stays human is listed below.
+The **ISO 27001** entry in the rail opens an ISMS workspace built around ISO/IEC 27001:2022; its registers (Risks, SoA, Policies, Audits & reviews, Training & competence, Access log) and **Evidence connectors** sit in the same rail. It is designed so that preparing certification needs no separate GRC tool — the honest residue that stays human is listed below.
 
-**Two numbers, never one.** The Readiness page deliberately shows *controls continuously verified* (the automated + connector share of Annex A) and *SoA rows approved* (all 93) separately, plus how long the ISMS has been operating — certification bodies sample roughly three months of history before Stage 2.
+**Two numbers, never one.** The ISO page header deliberately shows *controls continuously verified* (the automated + connector share of Annex A) and *SoA rows approved* (all 93) separately, plus how long the ISMS has been operating — certification bodies sample roughly three months of history before Stage 2.
 
 ### How Bee Flow itself is scanned
 
@@ -153,9 +158,9 @@ coverage than before it existed. The baseline file is the honest record of where
 the tree is; it goes down as Dependabot PRs land, and raising it takes a
 deliberate edit with a reason.
 
-- **Controls** — 23 automated checks against live system state (access registry, encryption parameters, logging ledgers, incident register, retention, DLP, suppliers, evidence-chain integrity, mail security, TLS) with the same hash-chained evidence trail as the GDPR checks.
+- **Checks** — automated checks against live system state (access registry, encryption parameters, logging ledgers, incident register, retention, DLP, suppliers, evidence-chain integrity, mail security, TLS) with the same hash-chained evidence trail as the GDPR checks.
 - **SoA** — all 93 Annex A controls as decision rows: applicability, justification, how it is satisfied (continuously verified / via connector / self-attested / inherited from the IaaS provider), owner and review status. Approvals are written to the evidence chain; the PDF is only a render of the rows.
-- **Policies** — 12 seeded ISMS document templates (original text) with versioning: publishing freezes a sha256-stamped version that members acknowledge under Settings → Security. The UI nudges until a template is actually customised — auditors spot generic templates instantly.
+- **Policies** — seeded ISMS document templates (original text) with versioning: publishing freezes a sha256-stamped version that members acknowledge under Settings → Security. The UI nudges until a template is actually customised — auditors spot generic templates instantly.
 - **Connectors** — couple external systems for automatic evidence: GitHub (Dependabot SLA, branch protection, PR approvals, secret scanning, CI), Scaleway (backups, network exposure, EU residency), Google Workspace & Microsoft Entra (MFA coverage, dormant accounts), OpenObserve (alert rules, retention), Nextcloud, AFAS (HR feed), YouTrack, plus credential-less SPF/DKIM/DMARC and TLS-certificate probes. Credentials live in the encrypted connections vault; sweeps run every 6 hours and a changed snapshot re-runs the linked checks immediately.
 - **Risks** — a register with a 5×5 matrix, treatment plans and recorded acceptance decisions; seedable from live facts (failing checks, unattested non-EU operators).
 - **Audit & review** — internal audits with an independence probe (clause 9.2.2: the server flags an auditor who owns what they would audit; the `isms_auditor` role exists for this), findings that cite evidence hashes, an auto-prepared management-review agenda (the 9.3.2 inputs) with human minutes, a nonconformity register with corrective-action and effectiveness clocks, and security objectives.
@@ -163,17 +168,6 @@ deliberate edit with a reason.
 - **Exports** — Statement of Applicability, clause 4–10 conformity statement (with explicit *not recorded* gaps), risk register, policy pack, the full compliance report, and a single evidence-bundle ZIP with a hash manifest for the auditor hand-over.
 
 **What stays human, by design:** the independence of your internal auditor, the penetration test, physical-controls verification, risk judgment and management decisions. The tool records those decisions; it never makes them — and it never claims "certified" or "audit-proof".
-
-## Roadmap (not yet shipped)
-
-- Subject-access-request ZIP bundling across all stores (today: JSON export per DSR).
-- SIEM webhook push for guardrail events.
-- A retention window and a SIEM push for the authentication events described above (the view and the export shipped).
-- Signed daily audit digests.
-- An explicit AI-Act risk-tier classifier with manual override (today: the high-risk heuristic behind the DPIA/oversight checks).
-- Automatic conversation-content retention enforcement (opt-in, destructive — currently deliberately manual).
-- MDM/endpoint connectors (Intune/Jamf) for the device-facing Annex A controls (A.7.9, A.8.1).
-- SOC 2 / NIS2 / DORA as additional frameworks on the same control↔check mapping.
 
 ## Where to next
 

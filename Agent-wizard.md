@@ -1,69 +1,42 @@
 # Agent wizard
 
-A guided alternative to the [Agent Designer](Agent-designer). The wizard asks 6 questions and produces a working agent without exposing the full surface area.
+A guided way to create an agent: you describe it in your own words and the AI builds the first version, which you then refine by chatting. The result is a regular agent that opens in the [Agent Designer](Agent-designer).
 
-URL: `/app/agent-wizard`.
+URL: `/app/agent-wizard`. It is the same Agent Studio as the Designer, opened in wizard mode. From the Agents overview, **New agent** → **Create with AI** opens it too; the sidebar entry is **Create agent with AI**. You need the permission to manage agents.
 
 ## Steps
 
-### 1. What's this agent for?
+### 1. Describe the agent
 
-Free-text. The wizard uses the **OrgIntel Scout** + **Prompt Designer** system agents to draft a starter system prompt, name and avatar from your description.
+The landing page is titled **Create a new agent**. Type what the agent should do (for example "Build an agent that answers questions in Slack and other chats based on the documentation I provide"), pick the model tier with the selector next to the send button, and send. Enter sends, Shift+Enter adds a line.
 
-### 2. Who'll use it?
+Under **Or start from a template** are three starting points that fill in the prompt for you:
 
-| Choice | Effect |
-|--------|--------|
-| Just me | Visibility: private. |
-| My team | Visibility: specific groups (you pick). |
-| Whole org | Visibility: org-wide. |
-| Public | Submit to marketplace. |
+| Template | Purpose |
+|----------|---------|
+| Teamchat Q&A | Answer questions in team chat using your documentation. |
+| Morning Planner | Plan the day from your calendar, tasks and open threads. |
+| Bug Triage | Score incoming bugs, set priorities and log them in the team tracker. |
 
-### 3. What should it know?
+**Create empty agent** skips the AI and opens the editor on an empty agent.
 
-| Choice | Effect |
-|--------|--------|
-| No special knowledge | No KB attached. |
-| Pick existing KB | Multi-select from your KBs. |
-| Upload a doc | Drop a PDF / Markdown / URL — wizard creates a new KB and attaches it. |
+### 2. Refine with AI
 
-### 4. What should it be able to do?
+The wizard saves a placeholder agent (named **Untitled agent**) and opens the editor with a chat panel, **Refine this agent with AI**. Your first prompt is sent there at once. The assistant fills in the name, description, avatar, instructions, model and apps. Ask it for more ("Make the tone more friendly", "Add a step to summarise the result at the end"); after each change it lists what it touched, with **Undo** for the newest change only.
 
-A list of high-level capabilities — picking each toggles the relevant tool integrations:
+### 3. Adjust and publish
 
-| Capability | Tools enabled |
-|-----------|----------------|
-| Read my email | `gmail_*` or `outlook_*` |
-| Manage my calendar | `*_calendar_*` |
-| Search files | `nextcloud_files_*`, `gdrive_*`, `onedrive_*` |
-| Track issues | `github_*`, `youtrack_*` |
-| Talk to my team | `nextcloud_talk_*` |
-| Create presentations | `gamma_*` |
+Next to the chat you have the full editor: the **Role** tab, **Can use** (knowledge, skills, tools), **Test** and **Used by**, the model, apps, files and **Advanced settings**. Everything is described in the [Agent Designer](Agent-designer). The agent is saved as you go (**Saving…**, **Saved**). **Publish** chooses who can use it: **Personal**, **Entire Organisation** or specific groups.
 
-The wizard maps these to the actual tool list — you don't need to know tool names.
-
-### 5. How careful should it be?
-
-| Choice | Effect |
-|--------|--------|
-| Standard | Privacy Shield: standard. |
-| Strict (PII / addresses redacted) | Privacy Shield: strict. |
-| Customer-facing | Strict (block mode) + Azure Content Safety moderation. |
-| Internal-only | Standard. |
-
-### 6. Review and publish
-
-The wizard shows the generated agent — name, prompt, KBs, tools, privacy level — and lets you tweak before saving.
-
-## Behind the scenes
-
-Each step's output is saved to a `draftAgent` record. On confirm, that draft is materialised into a regular agent row, with the same shape as the [Agent Designer](Agent-designer) produces. You can edit the result in the Designer afterwards if needed.
+If the plan limit of the organisation blocks a save, a banner **Plan limit reached** links to the licence settings.
 
 ## When to use which
 
 | Use the wizard | Use the designer |
 |----------------|--------------------|
 | First-time creator | Power user with specific needs |
-| You want a "good enough" agent fast | You're tuning prompt + tool selection precisely |
-| You don't know which tools to enable | You know exactly which tools to allow/deny |
-| You want a low-friction template | You want to inspect / override every field |
+| You want a "good enough" agent fast | You are tuning instructions and tool selection precisely |
+| You do not know which apps and tools to enable | You know exactly which actions to allow |
+| You want to describe the goal and refine by chat | You want to inspect and override every field |
+
+Both produce the same kind of agent, and you can switch at any time (**Manual editor**).

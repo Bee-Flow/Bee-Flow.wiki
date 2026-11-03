@@ -4,13 +4,13 @@ Bee Flow has a **native Android client**. It is not the web app in a wrapper —
 anywhere in it; every screen renders native Android views, laid out for a phone rather than a
 desktop:
 
-| Tab | What lives there |
+| Bottom tab | What lives there |
 |-----|------------------|
 | **Chat** | Conversations, agents, model tiers, attachments, project scoping |
-| **Record** | Capture a meeting in the room, transcribe it, get meeting notes |
-| **Library** | Notebooks, knowledge bases, documents, templates |
-| **Cowork** | Automations and their runs, tasks, reminders, projects, Studio apps |
-| **More** | Settings, organisation, integrations, admin, usage, support |
+| **Meeting Notes** | Capture a meeting in the room, transcribe it, get meeting notes. Shown when your organisation's licence includes meeting notes (Pro and Enterprise). |
+| **Studio** | Your workspace (Cowork, Apps, Forms, Notebooks) and, for people who see Studio on the web, the builder sections |
+
+A drawer menu opens from the header toggle or a swipe from the left edge. It is the web sidebar: new chat, search, agents and your chats, or Studio's menu while you are on the Studio tab. Settings, organisation, usage and support are reachable from the app as well, and notifications are a bell with an unread count in every header.
 
 Where a phone is honestly the wrong tool, the app says so instead of shipping a cramped imitation:
 you can trigger an automation, follow a run live and edit simple parameters, but building a node
@@ -42,16 +42,16 @@ address.
 
 ## Install the APK
 
-The app is distributed as a **direct APK download** — there is no Play Store listing and no iOS
-App Store presence today.
+The app is meant to be installed from an **APK**, which works on a device without Google services.
+Android releases are cut on their own cadence, separately from server releases.
 
-1. Open the [GitHub Releases page](https://github.com/Bee-Flow/Bee-Flow/releases) on your
-   phone. Android releases have tags starting with `android-` and are cut on their own cadence,
-   separately from server releases. (If no `android-…` release with an `.apk` is listed yet,
-   build the APK yourself — see below.)
-2. Download the `.apk` asset and open it. Allow installation from your browser or file manager
-   when Android asks. One APK covers all supported devices; the `.aab` asset is for Play Store
-   publishing only and cannot be installed directly.
+1. Open the [GitHub Releases page](https://github.com/Bee-Flow/Bee-Flow/releases). Android
+   releases have tags starting with `android-`. Each one carries an `.aab` bundle, which is the
+   build as it goes into Bee Flow's release pipeline for Google Play and **cannot be installed
+   directly**. The installable APK for direct download is the universal APK Google Play generates
+   from that bundle, so a direct install and a Play install update each other.
+2. If you do not have an APK, build one yourself — see below. Open the `.apk` on your phone and
+   allow installation from your browser or file manager when Android asks.
 3. On first launch, enter your server's URL (for example `https://ai.example.com`, or the address
    your self-hosted [web UI](Docker-Compose#easy-install-recommended) runs on).
 
@@ -85,8 +85,10 @@ You need JDK 17 and an Android SDK with platform 36. Set `BEEFLOW_DEFAULT_SERVER
 building to pre-fill your server's address (users can still change it in the app); leave it unset
 and the app asks on first launch.
 
-On a fork, the `.github/workflows/android-release.yml` workflow does the same in CI: every pull
-request touching `mobile/` produces an installable dev APK as a build artifact. That APK is signed
-with the debug key, so it is for trying the app, not for distributing it; to sign a release build
+On a fork, the `.github/workflows/android-release.yml` workflow does the same in CI: a push to
+`main` that changes `mobile/`, a pull request with the `android-apk` label (or one that changes
+native build files), or a manual run on a branch produces an installable dev APK as a build
+artifact. That APK is signed with the debug key, so it is for trying the app, not for
+distributing it; to sign a release build
 with your own key, build locally with the Gradle properties described in
 [`mobile/README.md`](https://github.com/Bee-Flow/Bee-Flow/blob/main/mobile/README.md).

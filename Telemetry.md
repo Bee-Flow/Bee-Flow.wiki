@@ -7,8 +7,8 @@ What Bee Flow logs, how to ship it elsewhere, and what guarantees we make about 
 >
 > Current reality:
 >
-> - **Logs**: plain `console.*` JSON (no structured Pino logger wired yet). Captured by `docker logs` or the container runtime.
-> - **Metrics**: implemented and **off by default** (env-gated, no-op unless configured). Two surfaces: an admin-gated `GET /api/admin/metrics` (Prometheus text or JSON) from in-memory counters, and an OpenTelemetry meter exported over OTLP when `OTEL_ENABLED` / `OTEL_EXPORTER_OTLP_ENDPOINT` are set.
+> - **Logs**: one logger, `server/telemetry/log.js`. In production it writes one JSON object per line with a request id; in development and tests it uses the console. Captured by `docker logs` or the container runtime.
+> - **Metrics**: implemented and **off by default** (env-gated, no-op unless configured). Two surfaces: a platform-admin-gated `GET /api/admin/metrics` (Prometheus text or JSON) from in-memory counters, and an OpenTelemetry meter exported over OTLP when `OTEL_ENABLED` / `OTEL_EXPORTER_OTLP_ENDPOINT` are set.
 > - **Tracing**: implemented — OTLP/HTTP trace exporter + auto-instrumentation, same env gate as metrics.
 > - **Usage / ops push**: optional periodic JSON push of usage-cost and ops snapshots to an OpenObserve-style store (`USAGE_PUSH_ENABLED` / `OPS_PUSH_ENABLED`).
 > - **Audit log**: real and complete — `guardrail_events`, `admin_audit_events`, `automation_runs` tables in Postgres. See [Admin → Audit & compliance](Audit-and-compliance).
@@ -17,7 +17,7 @@ What Bee Flow logs, how to ship it elsewhere, and what guarantees we make about 
 
 ## What's logged
 
-Bee Flow's server emits structured JSON logs covering:
+In production the server emits JSON log lines covering:
 
 | Category | Examples |
 |----------|----------|
@@ -30,14 +30,14 @@ Bee Flow's server emits structured JSON logs covering:
 | Background jobs | NC sync, KB ingestion, audit retention purge |
 | License | tier, lastVerifiedAt, refresh ticks |
 
-At `LOG_LEVEL=debug`: also logs request bodies (PII-redacted via the same Privacy Shield used at runtime), full tool call args + results.
+`LOG_LEVEL` (`debug`, `info`, `warn`, `error`; default `info`) sets the level in JSON mode. `debug` is more verbose; use it only while diagnosing.
 
 ## What's NEVER logged
 
 - **OAuth access tokens** / refresh tokens
 - **Session JWTs**
 - **API keys**
-- **Licence private key material** (we don't have it in the open-source server)
+- **Licence private key material** (the open-source server does not have it)
 - **Plaintext PII matched by the Privacy Shield** (only the categories + counts)
 
 This is true at every log level.
@@ -99,7 +99,7 @@ Two things worth knowing before you query:
 
 ### What cannot be known about self-hosted installs, by design
 
-Community installs need no licence key and never contact anyone. Licence
+A Free install needs no licence key and never contacts anyone. Licence
 refresh is opt-in and sends only a licence id — no version, no user count, no
 client mix. The in-app support desk is a feature each installation runs for its
 own users; a ticket lands in that installation's database with no relay to the
@@ -112,9 +112,8 @@ never distinguish phone from web. They are not usage evidence.
 
 | Mode | How |
 |------|-----|
-| `LOG_FORMAT=json` (default) | Stdout — pipe to your log collector. |
-| `LOG_FORMAT=pretty` | Human-readable — for local dev only. |
-| Sentry | Set `SENTRY_DSN`. Errors go to Sentry; the rest stays in stdout. |
+| `LOG_FORMAT=json` (default when `NODE_ENV=production`) | Stdout, one JSON object per line: pipe to your log collector. |
+| `LOG_FORMAT=console` (default in development) | Human-readable console output. |
 
 ## Shipping to a SIEM / log store
 
@@ -151,41 +150,15 @@ services:
         awslogs-region: eu-west-1
 ```
 
-## Audit log shipping (Enterprise+)
+## Audit log
 
-Different mechanism from app logs. Bee Flow can push **guardrail events** in real time to a webhook:
-
-| Setting | Value |
-|---------|-------|
-| URL | Your SIEM ingest endpoint |
-| Shared secret | HMAC-SHA256 secret |
-| Severity filter | `low` / `medium` / `high` |
-| Retry | 3× with exponential backoff |
-
-Configure in **Admin → Audit & compliance → Webhooks**. Format:
-
-```json
-{
-  "id": "ev_abc",
-  "organizationId": "org_123",
-  "userId": "u_alice",
-  "agentId": "asst_xyz",
-  "violationType": "pii",
-  "violationCategories": "email,phone",
-  "direction": "input",
-  "actionTaken": "redact",
-  "model": "claude-opus-4-7",
-  "timestamp": "2026-05-09T13:30:00Z"
-}
-```
-
-Verify the `X-Beeflow-Sig` HMAC on your end before processing.
+Guardrail events, admin actions and automation runs are stored in Postgres (`guardrail_events`, `admin_audit_events`, `automation_runs`). Exporting the audit log is an Enterprise feature; see [Admin → Audit & compliance](Audit-and-compliance). The server does not push audit events to an external SIEM by itself; ship application logs with one of the patterns above.
 
 ## Metrics
 
 There is no **public** `/metrics` endpoint. Metrics are exposed on two admin/optional surfaces:
 
-**1. `GET /api/admin/metrics`** (admin-gated) — in-memory counters maintained by [server/telemetry/httpMetrics.js](https://github.com/Bee-Flow/Bee-Flow/blob/main/server/telemetry/httpMetrics.js): HTTP request totals + duration buckets, DB query counts, cache hit/miss, event-loop delay. Add `?format=prometheus` for Prometheus text exposition; the default is JSON.
+**1. `GET /api/admin/metrics`** (platform-admin-gated) — in-memory counters maintained by [server/telemetry/httpMetrics.js](https://github.com/Bee-Flow/Bee-Flow/blob/main/server/telemetry/httpMetrics.js): HTTP request totals + duration buckets, DB query counts, cache hit/miss, event-loop delay. Add `?format=prometheus` for Prometheus text exposition; the default is JSON.
 
 **2. OpenTelemetry meter** ([server/telemetry/metrics.js](https://github.com/Bee-Flow/Bee-Flow/blob/main/server/telemetry/metrics.js), meter `beeflow-server`) — domain metrics recorded across the app and exported over OTLP when telemetry is enabled (see below). No-op when the OTEL SDK isn't started. Covers, among others:
 
@@ -227,24 +200,25 @@ See [server/.env.example](https://github.com/Bee-Flow/Bee-Flow/blob/main/server/
 
 | Endpoint | Purpose |
 |----------|---------|
-| `GET /api/health` | Liveness. Always returns 200 if the process is up. |
-| `GET /api/guard/health` | Guard sidecar liveness — returns `not-configured` when `GUARD_SERVICE_URL` is unset. |
+| `GET /api/health` | Liveness. Returns `status`, `timestamp`, `appVersion` and `otel` (whether OpenTelemetry started). Unauthenticated. |
+| `GET /api/health/schema` | Schema probe: always 200, degrades when the database is unreachable or not migrated. Unauthenticated. |
+| `GET /api/guard/health` | Guard sidecar status: `not-configured` when no guard endpoint is set, `unavailable` when it does not answer. |
 
-Sub-endpoints for DB, Redis, and per-integration readiness are not currently exposed. For Kubernetes probes, point both `livenessProbe` and `readinessProbe` at `/api/health`; the server fails to start if Postgres is unreachable, so a 200 from `/api/health` is a reliable readiness signal.
+Sub-endpoints for Redis and per-integration readiness are not exposed. For Kubernetes probes, point `livenessProbe` and `readinessProbe` at `/api/health`.
 
 ## Privacy / GDPR notes
 
 For self-hosters running with EU users:
 
-- Set `LOG_LEVEL=info` (not `debug`). Debug-level logs include redacted but more verbose payloads — still no plaintext PII, but more inferable structure.
-- Set `EU_MODE_ENABLED=true` (org config). Anonymises IPs, drops `User-Agent` headers from log lines, shortens audit retention to default 30 days.
+- Keep `LOG_LEVEL=info` (the default), not `debug`.
+- Turn on **Use only AI hosted in the EU** in the Privacy Shield settings to restrict model choice to EU-hosted AI. It covers models only, not logs or connected apps.
 - Strip request IDs from outgoing logs if you don't want them correlatable across services.
 - Ship logs to an EU-region log store.
 
 ## Self-host opt-out for telemetry
 
-There are two outbound connections a Bee Flow install can make on its own. Both
-are off or disableable without building your own image.
+These are the outbound connections a Bee Flow install can make on its own.
+The first two are off unless you turn them on, without building your own image.
 
 ### Browser telemetry (RUM) — off unless you turn it on
 
@@ -276,16 +250,14 @@ you run.
 
 ### Licence refresh
 
-Monthly licences ping the licence server. To disable:
+Off unless you turn it on. With `LICENSE_REFRESH_URL` unset (the default) the server never contacts the licence server. If you set it, monthly licences are re-checked about every 24 hours. `LICENSE_REFRESH_DISABLED=true` switches the check off even when the URL is set. The licence stays valid through `exp` regardless. See [Applying a licence key](Applying-a-licence-key).
 
-```bash
-echo 'LICENSE_REFRESH_URL=' >> .env
-```
+### Other connections you configure
 
-The licence stays valid through `exp` regardless.
+`LICENSE_JWKS_URL` (a key set fetched from the licence server; empty by default) and `BEEFLOW_HUB_URL` (the module hub behind **Admin → Modules → Marketplace**, default `https://hub.beeflow.nl`) are the other connections the server makes on its own. The OTLP and push exporters above send data only to the endpoint you set.
 
-Apart from these two, every outbound connection the server makes is in response
-to a user prompt or a tool call.
+Apart from these, every outbound connection the server makes is in response
+to a user prompt, a tool call or an integration you configured.
 
 ## Research
 

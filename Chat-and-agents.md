@@ -21,28 +21,28 @@ The chat surface is the entry point for every Bee Flow interaction. Every conver
 | `shared_groups` | array | NC groups that can use this agent. |
 | `config.knowledge_base_ids` | array | KBs auto-attached. |
 | `config.includeSourceReferences` | bool | Render citations as a separate UI block. |
-| `config.llamaGuardEnabled` | bool | Run Azure Content Safety moderation on inputs/outputs (legacy field name; provider is Azure). |
-| `config.webSearchGuardEnabled` | bool | Apply PII filter to web-search results before injection. |
+| `config.webSearchGuardEnabled` | bool | Apply the PII filter to web-search results before injection (Web Search Guard, Pro and higher). |
 
 Agents live in Postgres (`agents` table). The fields above are exposed in **Studio → Agent designer** ([details](Agent-designer)) and in **Studio → Agent wizard** for non-technical creators.
 
 ## System starter agents
 
-Every new tenant gets 9 built-in system agents. They're seeded automatically, owned by the special `system` user, and selectively updated when their prompt files change (hash-based detection):
+Every installation gets 10 built-in system agents. They're seeded automatically, owned by the special `system` user, and updated when their prompt files change:
 
 | Agent | Purpose |
 |-------|---------|
 | **Title Generator** | Generates a short conversation title after the first turn. |
-| **Memory Extractor** | Pulls memorable facts out of a conversation for the user's profile memory. |
-| **PDF Extractor** | Specialised PDF reader; layout-aware extraction. |
-| **Prompt Designer** | Helps you write a system prompt for a new agent. |
-| **Conversation Starters** | Suggests opening messages for a new agent. |
-| **Description Improver** | Polishes agent descriptions before publishing. |
-| **Identity Improver** | Iterates on an agent's persona/tone. |
-| **OrgIntel Scout** | Gathers public info about an organisation by name. |
-| **Regex Generator** | Admin-only — drafts regex patterns for Privacy Shield custom terms. |
+| **Memory Extractor** | Extracts long-term memories from conversations. |
+| **PDF Extractor** | Extracts text from PDF files using the model's native capabilities. |
+| **System Prompt Designer** | Helps you write a system prompt for a new agent. |
+| **Conversation Starter Generator** | Suggests opening messages for a new agent. |
+| **Description Improver** | Improves agent role descriptions. |
+| **Identity Improver** | Improves an agent's name and description from its system prompt. |
+| **OrgIntel Scout** | Extracts organisation information from a website domain, for sign-up auto-fill. |
+| **Regex Rule Generator** | Drafts regex detection rules for the Privacy Shield's own data types. |
+| **Bee Flow Support** | Answers customer threads in the support inbox; configured under Support → AI configuration. |
 
-These aren't visible to end users in the chat picker by default — they run behind the scenes for system features. Org admins can promote any of them to user-visible by editing in **Studio**.
+These run behind the scenes for system features and are not offered as normal chat agents.
 
 ## Tool dispatch
 
@@ -86,7 +86,7 @@ See [API → Streaming (SSE)](Streaming-SSE) for the full event spec and reconne
 
 ## Tool-call visibility (audit-friendly)
 
-Every tool call shows up inline as a clickable row in the conversation. Click it to expand the full request and response. This makes every action auditable — for compliance you can also export the audit log (Enterprise+).
+Every tool call shows up inline as a clickable row in the conversation. Click it to expand the full request and response. This makes every action auditable — for compliance you can also export the audit log (Enterprise).
 
 ## Conversation lifecycle
 
@@ -96,9 +96,9 @@ Every tool call shows up inline as a clickable row in the conversation. Click it
 | Active | Agent is generating |
 | Completed | Agent emits `done` event |
 | Cancelled | User clicks stop (the client closes the stream and the server stops the turn) |
-| Deleted | User clicks delete (soft-delete; purged after 30 days) |
+| Deleted | User deletes the conversation |
 
-Conversations are stored in Postgres (`conversations`, `messages`, `tool_calls` tables). Retention is org-configurable; the default is "until the user deletes it".
+Conversations are stored in Postgres and kept until the user deletes them.
 
 ## Threads
 
@@ -110,7 +110,7 @@ If `workspace_enabled` is on, certain tool results (rendered HTML, generated ima
 
 ## Presentations (.pptx)
 
-Ask for "a presentation", "slides" or "a deck" and the assistant calls `create_presentation`: a real PowerPoint file (`.pptx`) in your organisation's document house style — accent colour, font, logo and footer from **Studio → Documents → House style** — that opens in PowerPoint, Keynote, LibreOffice and Nextcloud Office. The model writes the deck as structured slides (title, 3–6 bullets, speaker notes; tables, quotes, two columns and section dividers where the content asks for it) or as a markdown outline (`# ` title, `## ` per slide). The reply ends with a download link; the file lives in your own storage and is served only to you.
+Documents (quotes, invoices, letters, presentations) need a Starter or higher licence. Ask for "a presentation", "slides" or "a deck" and the assistant calls `create_presentation`: a real PowerPoint file (`.pptx`) in your organisation's document house style — accent colour, font, logo and footer from **Studio → Documents → House style** — that opens in PowerPoint, Keynote, LibreOffice and Nextcloud Office. The model writes the deck as structured slides (title, 3–6 bullets, speaker notes; tables, quotes, two columns and section dividers where the content asks for it) or as a markdown outline (`# ` title, `## ` per slide). The reply ends with a download link; the file lives in your own storage and is served only to you.
 
 - **In Bee Flow, without a download**: every deck is also kept in **Studio → Documents** as a presentation (the reply links it, and the file card under the reply has an *Open* button). It opens as slides beside the chat, where you can edit the outline, change the look and download it again as PowerPoint or PDF; "change the third slide" is `document_read` + `document_edit` on its outline. Pass `saveToLibrary: false` for a throwaway file.
 - **In Nextcloud instead**: "save it in Nextcloud under /Presentaties" → `nextcloud_create_presentation` writes the file into Nextcloud Files and answers with an *Open in Nextcloud Office* link (`/f/<fileId>`).
@@ -125,7 +125,7 @@ Ask for "a presentation", "slides" or "a deck" and the assistant calls `create_p
 
 ## Memory
 
-Per-user memory is automatically populated by the **Memory Extractor** agent — facts like preferred timezone, current project, recurring tasks. The user manages it under **Settings → Account → Memory** (delete individual entries or clear all). Memory is injected into the system prompt for every conversation that opts in.
+Per-user memory is automatically populated by the **Memory Extractor** agent — facts like preferred timezone, current project, recurring tasks. The user manages it under **Settings → Memory** (view and delete stored memories, or import memories from another AI provider). Memory is injected into the system prompt for every conversation that opts in.
 
 ## Where to next
 

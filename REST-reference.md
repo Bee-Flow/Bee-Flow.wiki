@@ -164,7 +164,7 @@ Knowledge bases (org-wide, used by agents and direct chat) live under `/api/kb`.
 
 ## Automations
 
-Community feature — building automations is in the free core. Sharing them across a team
+Free-tier feature: building automations is included in Free. Sharing them across a team
 (`automation_sharing`) is Enterprise.
 
 | Method | Path | Auth | Purpose |
@@ -218,7 +218,7 @@ Community feature — building automations is in the free core. Sharing them acr
 
 ## Skills
 
-Community feature, generally available and on by default. The whole mount sits behind
+Free-tier feature, generally available and on by default. The whole mount sits behind
 `requireCapability('skills')`, so an org that switched Skills off (or whose cloud plan leaves
 it out) gets no route at all. Every write additionally needs the `manage_skills` permission. There is no
 marketplace: skills are written, not browsed or installed.
@@ -260,9 +260,9 @@ Each provider has its own connect and disconnect routes under `/api/integrations
 | POST | `/api/license/activate` | A | Apply a JWT licence key |
 | POST | `/api/license/refresh` | A | Fetch the licence again from the licence server |
 | GET | `/api/license/health` | A | State of the licence refresher |
-| DELETE | `/api/license/deactivate` | A | Revert to Community |
+| DELETE | `/api/license/deactivate` | A | Revert to the Free tier |
 
-## Audit & compliance (Enterprise+)
+## Audit & compliance (Enterprise)
 
 Gated by the `compliance_hub_gdpr` license feature. The hub is a check-runner — admins schedule and inspect compliance checks (GDPR readiness, retention policy, etc.).
 

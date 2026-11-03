@@ -5,74 +5,70 @@ Bee Flow connects to Google Workspace via OAuth 2.0. Each Workspace service is a
 ## Setup
 
 1. Create a Google Cloud project at [https://console.cloud.google.com](https://console.cloud.google.com).
-2. Enable the APIs you want: Gmail, Calendar, Drive, Docs, Keep, People, Admin SDK, Google Meet REST API (for [Meeting Notes](#google-meet-meeting-notes)).
+2. Enable the APIs you want: Gmail, Calendar, Drive, Docs, Sheets, Slides, Keep, People, Google Meet REST API (for [Meeting Notes](#google-meet-meeting-notes)).
 3. **APIs & Services → Credentials → Create OAuth client ID** — type Web Application.
 4. Add the redirect URIs you need. They are different for the two flows and both must be registered if you use both:
    - Signing in with Google: `https://your-host/auth/callback/google`
-   - Connecting Gmail / Calendar / Drive: `https://your-host/api/integrations/google/callback`
-5. Set environment variables:
-   ```bash
-   OAUTH_GOOGLE_CLIENT_ID=...apps.googleusercontent.com
-   OAUTH_GOOGLE_CLIENT_SECRET=...
-   ```
-6. Restart the server. Users will see "Connect Google" buttons in **Settings → Account → Integrations**.
+   - Connecting Gmail / Calendar / Drive and the other Workspace services: `https://your-host/api/integrations/google/callback`
+5. In Bee Flow, go to **Admin → Authentication**, open the Google OAuth 2.0 provider, and enter the **Client ID** and **Client Secret**. There are no environment variables for this.
+6. Users then see a Google Workspace connect tile in **Settings → Connections**.
 
 For org-wide Workspace deployments, register Bee Flow as an internal app in the Google Workspace admin console.
 
 ## Integrations & scopes
 
-| Integration ID | Scope(s) | Tools |
-|----------------|----------|-------|
-| `gmail` | `gmail.readonly`, `gmail.compose`, `gmail.send` | `gmail_search`, `gmail_read`, `gmail_read_many`, `gmail_read_attachment`, `gmail_compose`, `gmail_create_draft`, `gmail_list_labels`, `gmail_modify_labels`, `gmail_bulk_modify`, `gmail_mark_read`, `gmail_mark_unread`, `gmail_archive`, `gmail_trash` |
-| `google-calendar` | `calendar` | `gcal_list`, `gcal_search`, `gcal_create_event`, `gcal_update_event`, `gcal_delete_event` |
-| `google-drive` | `drive.readonly`, `drive.file` | `gdrive_list`, `gdrive_search`, `gdrive_read`, `gdrive_upload` |
-| `google-docs` | `documents.readonly` | `gdocs_read`, `gdocs_create`, `gdocs_update` |
-| `google-keep` | `keep` | `gkeep_list`, `gkeep_create`, `gkeep_search` |
-| `google-contacts` | `contacts.readonly` | `gcontacts_list`, `gcontacts_search` |
-| `google-groups` | (delegated admin) | `ggroups_list_members` |
-| `google-meet` | `meetings.space.readonly`, `meetings.space.settings` | — (no agent tools; powers [Meeting Notes](#google-meet-meeting-notes)) |
+All Workspace integrations share one Google connection. The user consents once, and the connection carries these scopes: `drive`, `gmail.readonly`, `gmail.compose`, `gmail.send`, `gmail.modify`, `calendar`, `presentations`, `spreadsheets`, `documents`, `contacts`, plus the two Meet scopes used by [Meeting Notes](#google-meet-meeting-notes). Which tools a user gets depends on which integrations are enabled for the organisation and the user's groups.
 
-The minimum-scope principle applies: Bee Flow asks only for what's needed by the integrations you enable.
+| Integration ID | Tools |
+|----------------|-------|
+| `gmail` | `gmail_search`, `gmail_read`, `gmail_read_many`, `gmail_read_attachment`, `gmail_compose`, `gmail_create_draft`, `gmail_list_labels`, `gmail_modify_labels`, `gmail_bulk_modify`, `gmail_mark_read`, `gmail_mark_unread`, `gmail_archive`, `gmail_trash` |
+| `google-calendar` | `calendar_list_events`, `calendar_search_events`, `calendar_create_event`, `calendar_update_event`, `calendar_delete_event` |
+| `google-drive` | `drive_search`, `drive_list_files`, `drive_list_recent`, `drive_get_file`, `drive_get_content`, `drive_upload_file`, `drive_create_folder`, `drive_move_file` |
+| `google-docs` | `docs_create`, `docs_read`, `docs_append`, `docs_replace_text` |
+| `google-sheets` | `sheets_list`, `sheets_list_tabs`, `sheets_get_values`, `sheets_append_rows`, `sheets_update_range`, `sheets_create` |
+| `google-slides` | `slides_list`, `slides_get`, `slides_create`, `slides_replace_text`, `slides_export_pdf` |
+| `google-contacts` | `contacts_search`, `contacts_list`, `contacts_create`, `contacts_update` |
+| `google-keep` | `keep_list`, `keep_get`, `keep_create`, `keep_delete` |
+| `google-groups` | `groups_list_conversations`, `groups_read_conversation`, `groups_reply` |
+| `google-meet` | No agent tools; powers [Meeting Notes](#google-meet-meeting-notes) (`meetings.space.readonly`, `meetings.space.settings`) |
 
 ## Per-tool detail
 
 ### Gmail
 
 - **Reading** — `gmail_search` accepts the same query syntax as the Gmail UI (`from:alice subject:invoice newer_than:7d`).
-- **Composing** — `gmail_compose` creates a draft. Sending requires `gmail.send` scope and an explicit `gmail_send` call. This split is intentional — agents can suggest replies without auto-sending.
-- **Replies** — `gmail_reply` preserves `In-Reply-To` and `References` headers so threading works.
+- **Composing** — `gmail_compose` writes a new email or a reply and shows a preview with **Send**, **Save as Draft** and **Discard**; nothing is sent until you choose. A reply needs the ID of the message it answers (`replyToMessageId`) and keeps the thread. `gmail_create_draft` saves a draft without sending.
 - **Many emails at once** — in an automation, read a whole search result with `gmail_read_many` (up to 100 emails, sent to Gmail as [batches](https://developers.google.com/workspace/gmail/api/guides/batch) of 50) and change them with `gmail_bulk_modify` (labels, read/unread, archive: up to 1,000 emails in one request), instead of one call per email in a *for each*. Every email still counts toward Gmail's per-user quota, but the round trips drop from one per email to one or two per list. Label names are looked up once a minute per run, not once per email.
 - **Rate limits** — when Google says a mailbox is over its rate limit (429, or 403 `userRateLimitExceeded` / `rateLimitExceeded`), Bee Flow waits (its `Retry-After` when given, otherwise about 1, 2 and 4 seconds) and tries again. A request that sends an email is never repeated.
 
 ### Calendar
 
-- All-day vs timed events handled correctly.
-- Recurrence supported via RRULE.
-- Conference link generation (Google Meet) on create when `conferenceData.createRequest` is set.
+- Creating an event shows a draft for your approval first. Set `addGoogleMeet` to add a Google Meet link.
+- All-day and timed events are supported, with a time zone.
 
 ### Drive
 
-- Read includes Google-native formats (Docs / Sheets / Slides) — they're exported to plain text / Markdown for the model.
-- Upload sends the binary; `mimeType` auto-detected.
-- Shared-with-me + My Drive both searchable.
+- `drive_get_content` reads text, PDFs and Google-native files: Docs are exported as plain text and Sheets as CSV.
+- `drive_upload_file` uploads a file; `drive_list_recent` lists files modified since a date, without their content.
 - A spreadsheet in Drive (a native Google Sheet, or an uploaded xlsx/csv) can also become a live **datatable** — see [Spreadsheets as datatables](Spreadsheet-files-as-datatables).
 
-### Docs
+### Docs, Sheets and Slides
 
-- Read returns the document content as plain text + structured headings.
-- Update applies a list of edits (insert / replace / delete ranges).
+- Docs: read (including tabs), create, append text, and replace text.
+- Sheets: read a range or a named tab, append rows, overwrite a range, create a spreadsheet.
+- Slides: read the text of a deck, create a blank presentation, replace placeholder text (for templates) and export to PDF.
 
 ### Keep
 
-- Notes only (not "Reminders" — those are part of Google Tasks).
+- Notes only (not "Reminders" — those are part of Google Tasks). The Keep API is available for Google Workspace accounts only; creating and deleting a note asks for your approval.
 
 ### Contacts
 
-- Returns name, email, phone, organisation, photo URL.
+- Search and list return name, email and phone; creating or updating a contact shows a preview you approve.
 
 ### Groups
 
-- Workspace admin-only — used by automations that need to enumerate group members.
+- Google Groups conversations are email threads. The tools search your Gmail for messages sent to a group address, read a conversation and reply to the group.
 
 ## Google Meet meeting notes
 
@@ -160,11 +156,11 @@ Stable codes shown in the Upcoming tab and import panel:
 
 ## Auto-refresh
 
-The Google Auth library auto-refreshes access tokens on 401. Refresh tokens are stored AES-encrypted in Postgres (using `BEEFLOW_ENCRYPTION_KEY`).
+The Google Auth library auto-refreshes access tokens on 401. Refresh tokens are stored encrypted in Postgres, keyed by `MASTER_ENCRYPTION_KEY`.
 
 ## Privacy
 
-All bodies retrieved from Gmail / Drive / Docs flow through the Privacy Shield. With Strict mode, contact names, email addresses and phone numbers are tokenised.
+All bodies retrieved from Gmail / Drive / Docs are tool results and flow through the [Privacy Shield](Privacy-shield). Detecting and blocking personal data is available in every tier; tokenising it (so the model only sees placeholders) is Pro and above.
 
 ## Common errors
 

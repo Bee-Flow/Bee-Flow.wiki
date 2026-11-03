@@ -7,10 +7,9 @@ ties them together. Then you refine it visually.
 
 URL: `/app/studio/apps` · end-users open a published app at `/app/apps/:id`.
 
-**Tier:** Enterprise (GA). App Studio is on by default for Enterprise organisations;
-an org admin can disable it under beta/feature settings. Everyone who opens a
-published app needs the same Enterprise `app_studio` entitlement (apps are only
-shareable inside your organisation).
+**Tier:** Enterprise. App Studio, including mailbox apps, is part of the Enterprise licence.
+Apps are shared inside your organisation (see Publishing below); a named page of an app can
+also be opened by anonymous visitors through a link (see Public pages).
 
 ## Build with AI
 
@@ -187,8 +186,19 @@ Things to know:
   by default, `BEEFLOW_STUDIO_MENU_SYNC_SECONDS` on the connector. Unpublishing
   removes the entry; republishing restores it without re-opting-in.
 - Nextcloud users must be synced Bee Flow users in the app's organisation
-  (that's the connector's normal user-sync) and the org needs the
-  `app_studio` entitlement.
+  (that's the connector's normal user-sync), and the organisation needs the Enterprise licence.
+
+## Public pages
+
+Besides the organisation audience, an app can expose a **named set of its screens** to anonymous
+visitors, for example an intake form next to the back office that processes it. You list the
+screens that are public (an entry screen plus the screens it can reach) and mint one or more
+**public links**; each link is a secret URL that can be revoked on its own. A visitor
+sees only those screens and the actions wired to them, always from the published version, and
+gets the reserved role `public`: a table is readable or writable by visitors only when you
+grant that role explicitly, per action. Visitors belong to no organisation, and their actions
+run as the app owner, so public routes are rate limited per address and per link. The page can
+carry its own colours and font.
 
 ## Managed by a Solution stage
 
@@ -222,8 +232,8 @@ database passes 80% of the size cap.
 | Database size per app | 256 MB |
 | Attachment size | 25 MB |
 | Attachments per app | 5,000 |
-| External connectors per app | 20 |
-| Screens · components · actions | 20 · 500 · 60 |
+| External connectors per app | 50 |
+| Screens · sections and components together · actions | 40 · 500 · 60 |
 | App definition size | 512 KB |
 
 **Rate limits** (per user, per app; env-tunable on self-hosted): AI builder 12/min,
@@ -237,9 +247,9 @@ Org admins can see per-app and total storage under **App Studio usage**
 
 ## Templates & remix
 
-**New → From a template** ships ready-made, data-backed starting points (CRM pipeline,
-ticket tracker, asset inventory, event planner, team directory) — each with a data
-model and sample data. Choose **Remix with AI** to instantiate a template and open the
+**New → From a template** ships ready-made, data-backed starting points (for example CRM pipeline,
+ticket tracker, asset inventory, event planner, team directory, support desk, invoice approvals
+and a data breach register) — each with a data model and sample data. Choose **Remix with AI** to instantiate a template and open the
 builder with a prompt prefilled, so you can adapt it by describing the changes.
 
 ## Where to next

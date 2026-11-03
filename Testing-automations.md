@@ -137,6 +137,7 @@ Each limit is an environment variable on the server. A value of `0` means no lim
 | `AUTOMATION_GOLDEN_REPLAY_CONCURRENCY` | 2 | Golden runs replayed at the same time. |
 | `AUTOMATION_GOLDEN_REPLAY_RPM` | 6 | Replay requests per user per minute. |
 | `AUTOMATION_GOLDEN_REPLAY_STALE_MS` | 1800000 | After this time a replay that never finished shows as interrupted (30 minutes). |
+| `AUTOMATION_RUN_COMPARE_RPM` | 30 | Run comparisons per user per minute. |
 | `AUTOMATION_RUN_COMPARE_MAX_STEPS` | 2000 | Steps compared when two runs are compared. |
 | `AUTOMATION_RUN_COMPARE_MAX_CHANGES` | 200 | Differences listed per step. |
 | `AUTOMATION_RUN_COMPARE_MAX_FILES` | 50 | Files compared. |

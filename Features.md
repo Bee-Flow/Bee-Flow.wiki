@@ -1,16 +1,17 @@
 # Features
 
-Bee Flow ships a layered feature set. Some are free at the Community tier; others are gated behind a licence key. See [Tiers](Free-vs-paid-features) for the full matrix.
+Bee Flow ships a layered feature set. Some features are available on every licence, including Free; others need a higher licence (Starter, Pro or Enterprise). Every higher licence includes the features of the ones before it. See [Tiers](Tiers) and [beeflow.nl](https://beeflow.nl) for the full overview.
 
 ## By feature
 
 | Page | What it covers |
 |------|----------------|
-| [Chat & agents](Chat-and-agents) | **Community+** — Conversational UI on top of every integration. Agents are reusable, named personas with their own tool sets. 10 system starter agents seeded out of the box. |
-| [Knowledge bases](Knowledge-bases) | **Community+** local · **Pro+** vector — Drop documents in, ask questions across them. Local KB at Community; vector / hybrid / reranked KBs at Pro. |
-| [Automations](Automations) | **Pro+** — Trigger-based workflows. When an email tagged urgent arrives, summarise and post in Talk. Cron / webhook / NC event / manual triggers. |
-| [Privacy shield](Privacy-shield) | **Community+** — Detect and redact emails, phone numbers, IBANs, BSNs, credit-card numbers and 14 other categories before prompts reach the model. |
-| [Voice](Voice) | **Pro+** — Full-duplex voice calls with the assistant. Voxtral STT/TTS, energy-VAD, barge-in. |
+| [Chat & agents](Chat-and-agents) | **Free+** — Conversational UI on top of every integration. Agents are reusable, named personas with their own tool sets. 10 built-in system agents are seeded out of the box. |
+| [Knowledge bases](Knowledge-bases) | **Free+** — Drop in files, text or web pages and ask questions across them. Scheduled refresh and data tables as a source need **Starter+**. |
+| [Automations](Automations) | **Free+** for personal use, sharing automations needs **Pro+** — Trigger-based workflows. When an email tagged urgent arrives, summarise and post in Talk. Schedule, webhook, app event and manual triggers. Approvals in automations need **Pro+**. |
+| [Privacy shield](Privacy-shield) | **Free+** to detect and block — Detects personal data such as emails, phone numbers, IBANs and national ID numbers (21 categories) before prompts reach the model. Tokenising, your own data types and the Web Search Guard need **Pro+**. |
+| [Voice](Voice) | **Starter+** — Voice mode in chat: you speak, the assistant answers, and you can interrupt it. |
+| [Voice profiles](Voice-profiles-automatic-speaker-recognition) | Recognise who is speaking in Meeting Notes (**Pro+**). |
 
 ## By use case
 
@@ -19,6 +20,7 @@ Bee Flow ships a layered feature set. Some are free at the Community tier; other
 | Summarise a long email or PDF | [Chat & agents](Chat-and-agents) |
 | Ask questions across a folder of docs | [Knowledge bases](Knowledge-bases) |
 | Auto-triage my inbox every 10 min | [Automations](Automations) |
+| Check an automation change before it goes live | [Testing automations](Testing-automations) |
 | Make sure customer data never leaves the tenant | [Privacy shield](Privacy-shield) |
 | Log + audit every AI prompt for compliance | [Audit & compliance](Audit-and-compliance) |
 | Talk to the assistant by voice | [Voice](Voice) |
@@ -27,9 +29,9 @@ Bee Flow ships a layered feature set. Some are free at the Community tier; other
 
 ## How tier gating works
 
-Premium features are blocked at two layers:
+Features that need a higher licence are blocked in two places:
 
-1. **UI** — gated nav entries are hidden at lower tiers (`<RequireTier>` wrapper).
-2. **API** — the `requireLicenseFeature()` middleware on the server returns 403 if the feature isn't allowed for the org's tier.
+1. **UI** — entries for features your licence does not include are hidden or marked.
+2. **API** — the server answers 403 when the feature is not included in the organisation's licence.
 
-If you reach a 403, your tier doesn't include that feature. Upgrade or contact [info@beeflow.nl](mailto:info@beeflow.nl). Source of truth: [`server/license/tiers.js`](https://github.com/Bee-Flow/Bee-Flow/blob/main/server/license/tiers.js).
+If you reach a 403, your licence does not include that feature. Upgrade or contact [info@beeflow.nl](mailto:info@beeflow.nl).

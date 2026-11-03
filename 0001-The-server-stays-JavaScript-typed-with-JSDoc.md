@@ -17,7 +17,8 @@ with plain `require`, and so does `agent-hub`'s test suite.
 The server stays JavaScript and CommonJS. Types are written as JSDoc and checked by the
 TypeScript compiler with `checkJs`, but only for the files that opt in with a marker line
 in their header: `// @typecheck`, `// @typecheck noImplicitAny` or `// @typecheck strict`.
-A new file starts at `strict`; an old one moves up one level at a time. The number of
+A new file starts at `strict` (or is written as `.mts`/`.cts`, which `scripts/check-new-code-types.mjs`
+also accepts for new server code); an old one moves up one level at a time. The number of
 files at each level may only rise (`npm run lint:checkjs-ratchet`). The marker is read by
 the server's own script, not by `// @ts-check`, so the frontend's typecheck, which reaches
 server files through the tests, is not affected by the server's pace.

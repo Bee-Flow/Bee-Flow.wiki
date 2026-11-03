@@ -1,124 +1,128 @@
 # Organisation settings
 
-Path: **Settings → Organisation** (URL `/app/org-settings`).
+Path: **Settings → Organisation** (URL `/app/settings/organisation`). It is visible to organisation admins; a user with only the Compliance permission (for example a Data Protection Officer) sees just **Compliance**.
 
-A grab-bag of org-wide configuration. Sub-pages within:
+The sidebar groups its entries like this:
 
-## Overview
+| Group | Entries |
+|-------|---------|
+| Organisation and plan | Organisation Info, License & Usage, Usage & Monitoring |
+| People and access | Users & Groups, Sign-in Method, Academy |
+| Privacy and security | Privacy Shield, Encryption, Compliance |
+| AI and data | AI & Collaboration, Answer Reuse, Meeting Templates |
+| Integrations | Integrations, MCP Library, MCP Access, GitHub Sync, Nextcloud Sync, Azure Configuration |
 
-The org's basic info: name, logo, primary contact email, default language, default timezone.
+Some entries appear only when they apply: License & Usage on Bee Flow Cloud, Nextcloud Sync for Nextcloud-bound organisations, GitHub Sync once GitHub is connected under Settings → Connections, Azure Configuration on self-hosted installs, Meeting Templates when the organisation's plan includes meeting notes.
 
-## Branding (Full tier)
+## Organisation Info
 
-White-label settings:
+Two cards share one **Save changes** bar:
 
-| Field | Notes |
-|-------|-------|
-| Org name | Replaces "Bee Flow" in titles. |
-| Logo | Replaces the bee mark. SVG / PNG up to 1 MB. |
-| Primary colour | Hex. Replaces amber as the accent. |
-| Secondary colour | Hex. |
-| Custom domain | E.g. `ai.example.com`. DNS CNAME to `beeflow.nl`. |
-| Custom email sender | `From: noreply@example.com` for invites / notifications. |
+| Card | Fields |
+|------|--------|
+| **Branding** (logo, name, public-facing details) | Logo (PNG or SVG, max 500x200 px), Company Name, tagline, Description, Email, Phone, Website. |
+| **Legal & Invoicing** | Billing address (street, line 2, postal code, city, country), Chamber of Commerce (KVK) number, VAT Number. |
 
-White-label is gated by the `white_label` feature flag — Full tier only.
+For an organisation provisioned through Nextcloud, the card states that accounts and authentication are managed by Nextcloud and shows the instance and sync state.
 
-## Defaults
+Theme, wallpaper and icon packs are a platform setting: **Admin → Appearance** (tabs **Look** and **Icons**), available from Starter.
 
-What new agents / KBs / users inherit:
+## License & Usage
 
-| Default | Purpose |
-|---------|---------|
-| Default model | What new agents use unless overridden. |
-| Default Privacy Shield level | What new agents inherit. |
-| Default integrations enabled | Mirrors the [NC integrations](Nextcloud-integrations) panel. |
-| Default starter prompts language | English / Dutch / German / etc. |
+Path: **License & Usage**. On Bee Flow Cloud this is the organisation's subscription page: current plan, usage for the billing period, plan change and invoices.
 
-## Studio policy
+On a self-hosted install licensing is install-wide and lives in **Admin → Server licence** (platform admin): paste the licence key under **Apply server-wide licence**; the page shows issuer and expiry, and **Replace licence** or **Deactivate**. Every organisation on the server then runs at that licence's tier. See [Licensing](Applying-a-licence-key).
 
-Org-wide rules for what users can do in Studio:
+## Usage & Monitoring
 
-| Rule | Notes |
-|------|-------|
-| Allow user agent creation | Off → users can use existing agents but not create new ones. |
-| Mandate templates | New agents must start from a template. |
-| Require admin approval for publish | Public-marketplace submissions need admin sign-off. |
-| Lock per-user integration overrides | Users can't re-enable disabled tools. |
+The usage overview for the organisation (AI consumption by user, agent and model, with date ranges and filters). Platform admins get the fuller **Admin → Monitoring** console. Advanced monitoring is available from Pro.
 
-## Licence & usage
+## Sign-in Method
 
-Path: **Org settings → Licence & usage**.
+| Option | Meaning |
+|--------|---------|
+| Username & Password | Users sign in with a username and password. |
+| Sign in with Google | Users sign in with their Google account. |
+| Sign in with Microsoft | Users sign in with their Microsoft account. |
 
-| Field | Notes |
-|-------|-------|
-| Active tier | Read-only — derived from the licence. |
-| Licence key | Paste / clear here ([details](Applying-a-licence-key)). |
-| Tier limits | Users / agents / msgs per month. |
-| Current usage | This calendar month. Resets at 00:00 UTC on the 1st. |
-| Last verified | When the server last polled the licence-server. |
-| Refresh now | Manual re-check button. |
+The choice is made once and then locked: each user's data is protected with a key tied to how they sign in, so switching later would make existing conversations unreadable. Single sign-on options are available from Starter.
 
-## Privacy
+**Allowed Domains** lists the e-mail domains that may join the organisation through SSO; users with a matching domain are linked to it automatically. The panel is hidden for Nextcloud-bound organisations, whose sign-in is handled by Nextcloud.
 
-Org-level Privacy Shield settings (the same JSONB record described in [Privacy Shield](Privacy-shield)).
+### Single sign-on
 
-| Field | Notes |
-|-------|-------|
-| Master toggle | Turn the shield off entirely (not recommended). |
-| Detection backend | Azure / Local / Both. |
-| Confidence threshold | 0–1, default 0.7. |
-| Custom regex categories | Org-defined patterns. |
-| EU mode | Minimises logs, anonymises IPs. |
-| Lock user override | Users can't tune their own privacy level. |
+Single sign-on (Google, Microsoft, SAML) is available from Starter. Platform admins configure the providers in **Admin → Security → SSO**: one tab each for Nextcloud, Google and Microsoft, with client ID and secret, the redirect URL to register at the provider, and a test button.
 
-## SSO (Enterprise+)
+To make single sign-on the only way in, set `ALLOW_PASSWORD_LOGIN=false` on the server. Password login is then refused for everyone except the platform admin account, which stays as the way back in if SSO breaks. The default is `true`.
 
-| Provider | Setup |
-|----------|-------|
-| ~~SAML 2.0~~ | **Not implemented.** There is no ACS URL, no SP metadata and no metadata-XML paste flow — see [API → Authentication](Authentication#saml--not-implemented). The licence capability is named `sso_saml`, which is what this row was describing; it gates the OIDC providers above. |
-| OIDC | Set issuer + client ID + secret. |
+## Privacy Shield
 
-When SSO is enabled, the username/password form is hidden by default. Set `ALLOW_PASSWORD_LOGIN=true` to keep it as break-glass.
+The organisation's Privacy Shield editor, with a path through five steps (see [Privacy Shield](Privacy-shield)):
 
-## Audit (Enterprise+)
+| Step | What you set |
+|------|--------------|
+| **Overview** | How the organisation stands now: what is on, and what to fix. |
+| **What we look for** | Which kinds of personal data are detected. |
+| **Your own data** | Organisation-specific data types and terms. |
+| **When we find something** | What happens to a message with personal data. |
+| **Leaving your org** | The last check before a message goes to an AI outside the organisation, EU-only AI, and web search protection. |
 
-| Field | Notes |
-|-------|-------|
-| Retention days | How long to keep `guardrail_events`. Default 90. |
-| SIEM webhook | URL + shared secret for real-time event push. |
-| Email alerts | Email address(es) for high-severity violations. |
+A **What happened** tab shows the Shield's activity. Detecting and blocking personal data is available on every licence. Tokenising (placeholders), your own data types, Web Search Guard and privacy steps in automations are available from Pro.
 
-See [Audit & compliance](Audit-and-compliance) for the data model.
+## Encryption
 
-## Voice (Pro+)
+**Encryption level**: **Off** (no content encryption), **Managed** (encrypted at rest; administrators can reset a password without the user losing data) or **Zero-knowledge** (encrypted with each user's own secret; nobody can recover data if the user loses password and recovery key). Managed keys are available from Pro, zero-knowledge on Enterprise.
+
+## Compliance
+
+The Compliance Center for this organisation; see [Audit & compliance](Audit-and-compliance). Available on Enterprise.
+
+## AI & Collaboration
+
+| Card | What it does |
+|------|--------------|
+| **Conversation memory** | **Keep the full conversation** (recommended) or **Summarise older messages**. With summarising on, a **Safety limit** sets the share of the model's context window at which older messages are folded (default 75%, between 25% and 95%). |
+| **Memory** | See below. |
+| **AI that joins by itself** | Projects only. Whether the AI may take part in team chats and comment threads on its own, how readily, and limits (quiet time after an answer, answers per chat per hour, answers per project per day). |
+| **Edit together in real time** | Projects only. Whether project members can edit the same notebook or page at once. |
+
+### Memory
 
 | Field | Notes |
 |-------|-------|
-| STT provider | Voxtral / Deepgram / Mistral / Whisper local. |
-| TTS provider | Voxtral / ElevenLabs. |
-| Default voice | Picker from your provider's voices. |
-| Allow voice calls | Master toggle. |
+| Memory enabled for this organisation | Master switch, on by default. When off, nobody in the organisation gets memories read into chats or automations and nothing new is saved. It beats each person's own memory switch. |
+| Allow members to opt in to sensitive topics | Off by default. When on, members may choose in their own settings to let memory keep things such as health or beliefs. Turning it off asks for confirmation and deletes the sensitive memories. |
+| Memories per person | Default 1000, between 50 and 10000. When someone reaches it, the least useful memories are retired first. |
 
-## Integrations (other than NC)
+The card shows how many active memories exist and for how many people (counts only). **Delete all memories in this organisation** (danger zone) removes every memory of every member after you type the confirmation word; it cannot be undone. Memory retention is part of the compliance settings.
 
-A panel listing every integration the server is configured for (env vars set), with org-level toggles + per-group overrides — same model as the [NC integrations panel](Nextcloud-integrations).
+## Answer Reuse
 
-## Memory
+Whether automation steps reuse earlier answers between runs: **Ask every run** (recommended) or **Keep answers for a short while**. When on, choose what may be kept (answers from connected apps, from web service calls, from AI steps) and for how long (minutes). The card shows what is stored now and can delete it.
 
-| Field | Notes |
-|-------|-------|
-| Memory enabled | Organisation-wide master switch, on by default. When off, nobody in the organisation gets memories injected into chats or automations, and nothing new is saved (including the memory tools and import). It beats each person's own memory switch; members see "turned off by your organisation". |
-| Sensitive opt-in allowed | Off by default. When on, members may choose to let sensitive memories be kept. |
-| Max per user | Upper limit of memories per person. Default 1000, between 50 and 10000. |
+## Meeting Templates
 
-The panel also shows how many active memories exist and for how many people (counts only, never the content). **Clear all memories** deletes every memory of every user in the organisation after you confirm; it cannot be undone.
+Organisation and group summary templates, plus the organisation-level Google Meet and Microsoft Teams meeting-notes settings. Meeting notes are available from Pro.
 
-How long memories are kept is not set here: retention lives in the compliance settings.
+## Integrations
 
-## Danger zone
+Two tabs:
 
-| Action | Effect |
-|--------|--------|
-| Reset wizard | Re-runs the first-run wizard on next login. |
-| Delete all conversations | Org-wide chat purge. Irreversible. |
-| Delete organisation | Tombstones the org. 30-day grace period before hard delete. |
+- **Access**: give an integration to the whole organisation or to a specific group ([Beta features and access](Beta-features#grants)).
+- **Settings**: configure the integrations themselves: Nextcloud ([Nextcloud integrations](Nextcloud-integrations)), n8n and Google Maps keys where enabled.
+
+All built-in integrations are available on every licence.
+
+## MCP Library and MCP Access
+
+**MCP Library** lists the organisation's remote MCP servers and who uses the server-wide ones. The MCP server marketplace is an Enterprise feature.
+
+**MCP Access** holds the organisation-wide rules every MCP request passes: **Allow MCP access**, **Allowed networks** (CIDR ranges; empty allows any address), **Who may use MCP** (everyone, specific roles, specific members) and **Refuse legacy tokens**. Named tokens are created by members under their own Settings → Security.
+
+## GitHub Sync and Nextcloud Sync
+
+**GitHub Sync** version-controls your AI agent configurations in a GitHub repository (connect GitHub under Settings → Connections first). **Nextcloud Sync** shows the user and group sync with Nextcloud, the pairing of a further Nextcloud and the meeting-notes panel; see [Users & groups](Users-and-groups#nextcloud-sync).
+
+## Voice
+
+Voice chat (push-to-talk and voice call) is available from Starter. The speech providers are connected by a platform admin with API keys under **Admin → AI Config → API Keys** (for example Mistral for Voxtral, ElevenLabs).

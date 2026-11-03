@@ -8,8 +8,8 @@ what they were looking at when they did.
 URL: `/app/studio/approvals` · every approval also has its own page at
 `/app/studio/approvals/:id`, which is where a notification takes you.
 
-**Tier:** Enterprise. Creating and browsing approvals needs the Enterprise
-`approvals` entitlement. Deciding and withdrawing stay open on purpose — if a
+**Tier:** Pro and up for approvals in automations and apps. Deployment requests
+for Solution stages come with Solutions (Enterprise). Deciding and withdrawing stay open on purpose — if a
 licence lapses while requests are still pending, the people already waiting can
 finish, rather than being left with rows nobody can ever resolve.
 
@@ -73,7 +73,7 @@ owner can bypass would be theatre.
 
 ### A chain of stages
 
-Up to **five named stages**, asked **one after another**. This is the shape for
+Up to **five named stages** (30 seats in total), asked **one after another**. This is the shape for
 "team lead, then finance, then a director": each stage has its own approvers and its
 own rule, and only the current stage's people are asked, and only when their turn
 arrives.
@@ -88,8 +88,7 @@ Rules that make a chain predictable:
   the chain is asked, and the requester hears at once.
 - **The same person may sit in more than one stage, and votes in each.** If your
   finance lead is also the director, they are asked twice, because those are two
-  different questions. (Microsoft's approvals refuse to ask the same person twice —
-  which quietly collapses a control you deliberately put in place.)
+  different questions.
 - **Each stage gets its own clock.** The reminder is re-armed when a stage begins,
   so the people asked in stage three get their full window from the moment stage
   three starts, not from when the request was raised a week earlier.
@@ -114,7 +113,7 @@ different amounts or suppliers need genuinely different chains.
 
 ## Reminders, deadlines and escalation
 
-- **Deadline** — 0–720 hours (30 days). `0` means no deadline. An overdue request is
+- **Deadline** — 0–720 hours (30 days); the builder default is 168 hours (7 days). `0` means no deadline. An overdue request is
   closed as *expired*, and everyone who was asked hears about it — an approval dying
   in silence is the failure this whole path exists to prevent.
 - **Reminder** — nudge again after N hours. It only reaches the people who still owe

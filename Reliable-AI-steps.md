@@ -16,7 +16,7 @@ three things:
 
 Everything here is optional. A step that uses none of it behaves exactly as it always did.
 
-**Tier:** the same as Automations, the free Community core.
+**Tier:** the same as the automation builder: Free and up.
 
 ## Structured answers
 

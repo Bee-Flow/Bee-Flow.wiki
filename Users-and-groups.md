@@ -1,107 +1,90 @@
 # Users & groups
 
-Path: **Admin → Users & groups**.
+Multiple users and groups are available on every licence.
 
-## User management panel
+Two places manage people:
 
-A list of all users in the org, with columns: avatar, name, email, role, groups, last seen, source (NC / signup / SSO / manual invite).
+- **Settings → Organisation → Users & Groups**: for organisation admins, scoped to their own organisation. Tabs: **Users**, **Groups**, **Roles**.
+- **Admin → Security → Users**: for platform admins, across all organisations. Tabs: **Users**, **Organizations**, **Nextcloud**, **Groups**, **Roles**, **Permissions** (a platform admin who belongs to an organisation also gets **My Organization**).
 
-### Actions per user
+## Users tab (organisation admins)
 
-| Action | Effect |
-|--------|--------|
-| Promote / demote | Toggle org-admin role. |
-| Disable | Mark inactive — user can't log in but data is preserved. |
-| Delete | Soft-delete (30-day recovery), then hard-delete. |
-| Resend invite | If user hasn't accepted yet. |
-| Reset password | Sends a reset link (if SMTP configured). |
-| Impersonate | (System admin only) Log in as the user — a banner shows the impersonation. |
-| Export their data | GDPR Subject Access — generates a ZIP archive. |
-
-## Groups
-
-Groups are the unit of permission (NC integrations, agent visibility, automation triggers).
+Titled **Organisation Members**. Each row shows the avatar, name, role badge, e-mail, group chips and the member's AI cost over the last 30 days. Filters above the list narrow it by role, group and more.
 
 | Action | Effect |
 |--------|--------|
-| Create group | Bee Flow-native group, separate from any NC group. |
-| Sync from NC | Mirror an NC group; members + name stay in sync via webhooks. |
-| Add / remove members | Manual add/remove for native groups; read-only for NC-synced. |
-| Delete group | Removes the group + revokes its permissions. Members keep access via other groups. |
+| Change role (pencil icon) | Pick User or one of the organisation roles. A change that would leave the organisation without an administrator is refused. Removing your own admin rights asks for confirmation first. |
+| Group popover | Add the member to, or remove them from, groups. |
+| **Approve** / **Reject** | For members who are **Pending** (see [Auto-approve](#auto-approve)). |
+| **Invite User** | E-mail address plus role; see [Invitations](#invitations). |
 
-NC-synced groups are recognisable by a small Nextcloud icon next to the name and are not editable here — manage them in NC.
+## Users tab (platform admins)
 
-## NC sync mode
+**Admin → Security → Users** lists every user and adds:
 
-Determines which NC users get a Bee Flow account.
+| Action | Effect |
+|--------|--------|
+| **Add user** | Create an account with username, display name, e-mail, password, organisation, organisation role and groups. |
+| Edit | Change those fields, including the organisation assignment. Only a platform admin can move a user to another organisation. |
+| **Reset 2FA** | Clears the user's two-factor enrolment. Their authenticator and recovery codes stop working and they enrol again at the next sign-in. |
+| **Delete** | Removes the account. It cannot be restored. The last organisation admin of an organisation that still has other members cannot be deleted. |
 
-| Mode | Behaviour |
-|------|-----------|
-| **All users** | Every NC user is mirrored. New NC users auto-mirror within seconds (event webhook) or up to 6 h (backstop). |
-| **Specific groups** | Only members of selected NC groups. Users dropped from those groups are deactivated, not deleted. |
-| **Manual** | No auto-mirror. Admin invites by hand. |
+## Invitations
 
-Change the mode any time. The next backstop run reconciles the org membership to match.
+1. Click **Invite User**.
+2. Enter the e-mail address and a role, then **Send**.
+3. Bee Flow sends the invitation. If no mail could be sent, **Copy invite link** gives you the link to pass on yourself.
+4. Open invitations are listed under **Pending Invitations** and can be revoked.
 
-## Backstop sync
+If your licence has a user limit, inviting beyond it is refused and the form offers **View plans & upgrade**.
 
-A 6-hourly cron job (`server/jobs/ncSyncBackstop.js`) re-runs NC user/group sync to catch anything the webhooks missed (e.g. NC was unreachable when an event fired). Skips if webhook activity has been seen in the last 30 minutes.
+## Auto-approve
 
-## Manual invites
+When the organisation's sign-in method is an external provider (Google or Microsoft), the Users tab shows **Auto-approve users from trusted domains**. On: users with a matching e-mail domain are added automatically with default permissions. Off: they are added as **Pending** and wait for **Approve** or **Reject**. The trusted domains are set under **Sign-in Method → Allowed Domains** (see [Organisation settings](Organisation-settings#sign-in-method)).
 
-For non-NC users (or in `manual` sync mode):
+## Groups tab
 
-1. Click **Invite user**.
-2. Enter email + role + initial groups.
-3. The user receives an invite link (valid for 14 days).
-4. They set a password (or sign in via OAuth / SAML if configured) on first visit.
+Groups are the unit for access: which features and integrations a member has ([Beta features](Beta-features#grants)), agent visibility and the Nextcloud tool exceptions in [Nextcloud integrations](Nextcloud-integrations).
 
-The link is single-use; resend if it expires.
+| Action | Effect |
+|--------|--------|
+| **Create New Group** | Name and optional description. A native Bee Flow group. |
+| Edit group settings | Change the description and the **Group Role**: all members of the group inherit that role. |
+| Add / remove members | Search users to add, or **Remove from group**. |
+| Delete group | Removes the group and what it granted. Members keep access that comes through other groups. |
 
-## Signup settings
+Groups that come from Nextcloud or Azure AD are marked **Managed**; they are kept in sync from their source (the card shows **Last synced**), so manage membership there. A group marked **System** cannot be edited here.
 
-In **Admin → Signup settings**:
+## Roles tab
 
-| Setting | Effect |
-|---------|--------|
-| Public signup | Allow anyone with the URL to sign up. |
-| Domain allowlist | Restrict to specific email domains (e.g. `@bee-flow.nl`). |
-| Waitlist | New signups go to a queue for admin approval. |
-| Default role | What new users get (regular / admin). |
-| Default groups | Auto-add new users to these groups. |
-| Captcha | Cloudflare Turnstile or hCaptcha (configure separately). |
+**Organisation Roles** lists the six roles and what each grants. Assign them on the Users tab.
 
-## Waitlist
+| Role | Intended for |
+|------|--------------|
+| Organisation Admin | Full control of the organisation: users, groups, permissions, Privacy Shield and agents. |
+| Data Protection Officer | Compliance Center and Usage & Monitoring without full admin rights. |
+| ISMS Internal Auditor | Independent internal auditor for ISO 27001 (clause 9.2): reviews evidence and records findings. |
+| Agent Admin | Create and manage all agents, published and draft. |
+| Agent Editor | Create agents and edit published ones, but not other people's drafts. |
+| Member | Basic access, including datatables shared with them. |
 
-If waitlist is on:
+An organisation admin can switch some of the permissions of a role on or off; the editor only offers permissions the server allows the organisation to change.
 
-1. New signups get a "Thanks — you're on the waitlist" page.
-2. Admin sees them under **Admin → Waitlist** with email + signup time + source.
-3. Admin clicks **Approve** to materialise the user, or **Reject** to discard.
+## Nextcloud sync
 
-## Tier limits
+For organisations bound to a Nextcloud instance, users and groups are mirrored from Nextcloud. The panel is **Settings → Organisation → Nextcloud Sync** (visible to organisation admins of Nextcloud-bound organisations, and to platform admins).
 
-Adding users beyond the tier cap is blocked at the API. UI shows "Tier limit reached — upgrade to add more". For NC sync that hits the cap, new NC users are skipped (logged) until you upgrade.
+Real-time Nextcloud events are the primary path. A backstop job (`server/jobs/ncSyncBackstop.js`) runs a full diff every 6 hours per organisation to catch missed events. It skips organisations that synced through a webhook in the last 30 minutes, and backs off for 24 hours (7 days for failures retrying cannot fix) after a failed sync. A manual **Sync now** in the panel is never blocked by that back-off.
 
-## Bulk operations
+## Signup
 
-| Action | How |
-|--------|-----|
-| Bulk import | CSV with `email,displayName,groups` columns. |
-| Bulk export | Download CSV of current users. |
-| Bulk role change | Multi-select then **Promote / Demote**. |
+- **Bee Flow Cloud**: platform admins control signup under **Admin → Subscriptions → Access** (**Access Control**): organisation signups, consumer signups, **Waitlist mode** (new registrations wait in the **Waitlist queue** for **Approve** or **Reject**; invited users skip it), allowed login methods, e-mail verification and MFA for password accounts. A connector-only mode blocks all web signups.
+- **Self-hosted**: web signup is off unless `ALLOW_SIGNUPS=true`. When the variable is `false`, it overrides the toggles. Invitations always work.
 
 ## Privacy
 
-User profile fields are stored in Postgres. Email + display name are visible to other users in pickers (e.g. agent sharing); group membership is visible to other admins. Phone numbers and physical addresses are not stored.
+User profile fields are stored in Postgres. E-mail and display name are visible to other members in pickers (for example when sharing an agent). Group membership is visible to organisation admins.
 
 ## Right to erasure (GDPR)
 
-Click **Delete user** + tick **Hard delete + purge audit references**. This:
-
-- Removes the user record.
-- Anonymises their conversations (replaces user_id with a salted hash).
-- Removes them from group memberships.
-- Records the deletion in the GDPR archive (Enterprise+).
-
-Hard delete is irreversible — there's a confirmation modal.
+Deleting a user (platform admin, **Admin → Security → Users**) removes the account permanently. Data-subject requests from people without an account go through the public request form and the DSR inbox; see [Audit & compliance](Audit-and-compliance).

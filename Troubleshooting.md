@@ -28,7 +28,7 @@ Moving the connector from a `docker-install` / Docker-Socket-Proxy daemon to [Ha
 > [!WARNING]
 > **Capture your tenant key first**
 >
-> The tenant key lives in the connector's container-local `/data/tenant-key.json`. Re-deploying onto a new daemon starts a **fresh container with empty `/data`**, which would try to re-provision and hit `409 instance already provisioned`. Capture the key and re-inject it explicitly so your organisation and all its data are preserved.
+> The tenant key lives in the connector's container-local `/data/tenant-key.json`. Re-deploying onto a new daemon starts a **fresh container with empty `/data`**, so the connector no longer holds the key of the organisation your Nextcloud is already bound to, and the Bee Flow server refuses to hand it out again (`403 pairing_required`). Capture the key and re-inject it explicitly so your organisation and all its data are preserved. (A [pairing code](Connect-to-Bee-Flow-Cloud-or-self-hosted#bind-to-an-existing-organisation) also works as a fallback.)
 
 ```bash
 # 0. Preconditions + capture state
@@ -79,13 +79,13 @@ You need a deploy daemon. Bee Flow can't be installed without one — AppAPI has
 
 After registering, click **Install** in the App Store again — it'll succeed this time.
 
-## Bee Flow installs but user-sync is degraded
+## Bee Flow cannot reach your Nextcloud
 
-Symptom: bee icon shows up, chat works, but a yellow banner appears: *"User sync degraded: SaaS cannot reach this Nextcloud."* Or webhooks are silently never delivered.
+Symptom: the bee icon shows up and chat works, but automations that react to Nextcloud never fire, files or calendars cannot be read, or user sync does nothing. During setup the heartbeat or `/setup/diagnostics` reports `nc_not_publicly_reachable`.
 
 Cause: Bee Flow Cloud can't reach your Nextcloud at the URL it was told to use. Common with reverse-proxied or NAT'd instances where `NEXTCLOUD_URL` is an internal hostname.
 
-Fix: set `BEEFLOW_NC_PUBLIC_URL` to your **public** Nextcloud URL:
+Fix: set `BEEFLOW_NC_PUBLIC_URL` to your **public** Nextcloud URL (or enter it under **Public Nextcloud URL** on the [setup page](Connect-to-Bee-Flow-Cloud-or-self-hosted#public-nextcloud-url)):
 
 ```bash
 sudo -u www-data php occ app_api:app:setenv bee_flow \
@@ -102,21 +102,31 @@ curl "https://cloud.example.com/status.php"
 
 ## Bootstrap "failed" state in heartbeat
 
-Starting v0.2, `/heartbeat` returns a `failed` state with a category and remediation when the SaaS handshake fails. View it:
+`/heartbeat` always answers `"status":"ok"` (that is what AppAPI reads), but when the handshake with the Bee Flow server has not produced a tenant key it adds a `bootstrap` state: `failed`, `awaiting_email_verification` or `awaiting_admin_approval`. The detail of a failure (category, error, remediation, next retry) is only given to a caller that presents the AppAPI shared secret, because it names internal addresses. From the host:
 
 ```bash
-docker exec nc_app_bee_flow curl -s http://127.0.0.1:23000/heartbeat
-# → {"status":"failed","category":"saas_unreachable","error":"...","nextRetryAt":"..."}
+docker exec nc_app_bee_flow sh -c \
+  'curl -s -H "AUTHORIZATION-APP-API: $(printf ":%s" "$APP_SECRET" | base64 -w0)" http://127.0.0.1:${APP_PORT:-8080}/heartbeat'
+# → {"status":"ok","bootstrap":"failed","category":"saas_unreachable","error":"...","remediation":"...","nextRetryAt":"..."}
 ```
+
+(Under HaRP the connector listens on a Unix socket: add `--unix-socket /tmp/exapp.sock` and use `http://localhost/heartbeat`.) The same data is on the setup page as a Nextcloud admin, at `/setup/diagnostics`.
 
 | Category | Meaning | Fix |
 |---|---|---|
 | `saas_unreachable` | Connector can't reach the Bee Flow server | Test `curl https://server.beeflow.nl/api/health` from inside the container. Whitelist that hostname in your egress firewall. |
-| `nc_not_publicly_reachable` | SaaS bootstrap check couldn't reach your NC | Set `BEEFLOW_NC_PUBLIC_URL` (see section above), or switch to self-hosted Bee Flow via the setup picker. |
+| `nc_not_publicly_reachable` | The Bee Flow server couldn't reach your NC, or the connector couldn't read Nextcloud's capabilities | Set `BEEFLOW_NC_PUBLIC_URL` (see section above), or switch to self-hosted Bee Flow via the setup page. |
 | `admin_lookup_failed` | No admin user found in NC's `admin` group | `occ user:add --group admin <uid>` then `occ app_api:app:redeploy bee_flow`. |
+| `admin_email_missing` | The Nextcloud admins have no email address | Set an email on an admin account in Nextcloud, or bind to an existing organisation with a pairing code. |
+| `saas_auth_rejected` | The Bee Flow server answered 401 or 403 | Check that this Nextcloud has not been disabled in your Bee Flow organisation, and the clocks (NTP). |
+| `pairing_required` | The Bee Flow server does not auto-create organisations (the default on self-hosted servers), or this Nextcloud is already bound and the connector no longer holds the key | Generate a pairing code and apply it: see [Bind to an existing organisation](Connect-to-Bee-Flow-Cloud-or-self-hosted#bind-to-an-existing-organisation). |
+| `nc_capabilities_mismatch` | The server's own check of your Nextcloud's capabilities did not match what the connector sent | Check `BEEFLOW_NC_PUBLIC_URL` points at this Nextcloud and not another one. |
+| `too_many_pending` | Too many open verification attempts for the organisation | Wait for them to expire (15 minutes) and retry. |
 | `appstore_signature_invalid` | Downloaded tarball signature mismatch (rare) | Uninstall and reinstall from the App Store. |
 
-The next retry is scheduled automatically; you don't need to redeploy unless you've changed the underlying problem.
+`awaiting_email_verification` is not an error: the Nextcloud admin who opens Bee Flow gets a code screen and enters the 6-digit code from the email (see [Email verification](Connect-to-Bee-Flow-Cloud-or-self-hosted#email-verification)).
+
+A failed first bootstrap retries by itself (first after 60 s, then doubling up to 15 minutes), so you don't need to redeploy unless you've changed the underlying problem.
 
 ## Install hangs at "Deploying…"
 
@@ -124,8 +134,8 @@ The next retry is scheduled automatically; you don't need to redeploy unless you
 |---------|-------|-----|
 | AppAPI deploy log shows `Image pull failed` | Daemon can't reach `ghcr.io` | `docker pull ghcr.io/bee-flow/connector:latest` from the host running the daemon. Whitelist `ghcr.io` + `pkg-containers.githubusercontent.com` in your egress firewall. |
 | HaRP deploy returns `500 Internal Server Error` on `images/create` from a local registry | HaRP's Docker daemon doesn't trust HTTP registries | Add `{"insecure-registries":["registry:5000"]}` to the HaRP daemon's `/etc/docker/daemon.json` and restart, **or** switch to the `manual-install` daemon for local dev. |
-| Deploy succeeds but heartbeat times out | Port 23000 already in use on the host | Stop the conflicting container, or change the AppAPI port mapping for the daemon. |
-| Init reports `progress=0` and an error | Bootstrap failure (e.g. SaaS unreachable) | Check `docker logs nc_app_bee_flow` — see "Tenant key bootstrap" below. |
+| Deploy succeeds but heartbeat times out | The port AppAPI assigned (`APP_PORT`) is already in use on the host | Stop the conflicting container, or change the AppAPI port mapping for the daemon. |
+| Init reports `progress=0` and an error | Setup step failed (e.g. a registration call to Nextcloud) | Check `docker logs nc_app_bee_flow` — the `[Init]` lines name the step. If it is bootstrap, see "Tenant key bootstrap fails" below. |
 
 ## "Heartbeat failed" in Nextcloud admin
 
@@ -139,24 +149,23 @@ sudo -u www-data php occ app_api:app:heartbeat bee_flow
 |---------|--------------|
 | `{"status":"ok"}` from CLI but UI still red | Stale UI cache — refresh **Administration → AppAPI**. |
 | `Connection refused` | Container not running. `docker ps \| grep bee_flow`, then `docker logs nc_app_bee_flow`. |
-| `404 Not Found` | Wrong port mapping. Inspect `docker inspect nc_app_bee_flow` and confirm `23000` is published. |
+| `404 Not Found` | Wrong port mapping. Inspect `docker inspect nc_app_bee_flow` and confirm the port in `APP_PORT` is published. |
 | `Network unreachable` | NC and connector aren't on the same Docker network. Verify with `docker network inspect`. |
 
 ## Tenant key bootstrap fails
 
+Bootstrap failures are logged as `[Bootstrap] <category> (<phase>): <error>`:
+
 | Symptom in `docker logs nc_app_bee_flow` | Cause | Fix |
 |------------------------------------------|-------|-----|
-| `[Bootstrap] capabilities fetch timeout` | Connector can't reach NC | Check `NEXTCLOUD_URL` env. Ping it from inside the container: `docker exec nc_app_bee_flow curl $NEXTCLOUD_URL/status.php`. |
-| `[Bootstrap] admin discovery: no admin found` | NC has no user in the `admin` group | Create one: `occ user:add --group admin alice`. |
-| `[Bootstrap] SaaS responded 401` | Bee Flow service rejected the AppAPI signature | Check clocks (NTP) on both hosts. Verify `BEEFLOW_API_BASE_URL` is reachable. |
-| `[Bootstrap] SaaS responded 409: instance already provisioned` | This NC was bootstrapped before; the tenant-key cache was lost | Recover the key from the SaaS admin UI (or contact support), set `BEEFLOW_TENANT_KEY=<key>` via `occ app_api:app:setenv`. |
+| `[Bootstrap] nc_not_publicly_reachable (capabilities): …` | Connector can't read Nextcloud's capabilities | Check the `NEXTCLOUD_URL` env. Test it from inside the container: `docker exec nc_app_bee_flow sh -c 'curl -s "$NEXTCLOUD_URL/status.php"'`. |
+| `[Bootstrap] admin_lookup_failed (admin): …` | NC has no user in the `admin` group | Create one: `occ user:add --group admin alice`. |
+| `[Bootstrap] admin_email_missing (admin): …` | No Nextcloud admin has an email address | Add an email to an admin account. |
+| `[Bootstrap] saas_auth_rejected (saas_post): Bootstrap rejected by SaaS (HTTP 401…)` | Bee Flow service rejected the request | Check clocks (NTP) on both hosts. Verify `BEEFLOW_API_BASE_URL` is reachable and that this NC instance is not disabled in your organisation. |
+| `[Bootstrap] pairing_required (saas_post): Bootstrap rejected by SaaS (HTTP 403…)` | The server does not create organisations for new Nextcloud instances, or this NC was bound before and the tenant-key cache was lost | Apply a [pairing code](Connect-to-Bee-Flow-Cloud-or-self-hosted#bind-to-an-existing-organisation), or set the old key with `BEEFLOW_TENANT_KEY=<key>` via `occ app_api:app:setenv`. |
+| `[Bootstrap] saas_unreachable (saas_post): fetch failed` | Egress to the Bee Flow server is blocked | See `saas_unreachable` above. |
 
-The cache file is at `${APP_PERSISTENT_STORAGE}/tenant-key.json`. If it gets corrupted:
-
-```bash
-docker exec nc_app_bee_flow rm /data/tenant-key.json
-docker exec nc_app_bee_flow kill -USR1 1   # triggers re-bootstrap, or just restart the container
-```
+The cache file is at `${APP_PERSISTENT_STORAGE}/tenant-key.json`. To drop it and bootstrap again, use **Clear organisation cache** on the [setup page](Connect-to-Bee-Flow-Cloud-or-self-hosted#clear-organisation-cache-and-tenant-key-diagnostic): it re-binds if the organisation still exists and restores the previous key if that fails. Do not simply delete the file on a Nextcloud that is already bound: the connector would then be unable to prove the binding and you need a pairing code to get back in. Capture the `tenantKey` value first (see [Migrate to HaRP](#migrate-to-harp)).
 
 ## "Setup in progress" never goes away
 
@@ -165,9 +174,8 @@ Other users see this until the org admin completes the wizard. If you are the ad
 1. Reload the page (Cmd/Ctrl+Shift+R).
 2. Check **Administration → AppAPI** — Bee Flow should show **Enabled**.
 3. Check the connector logs: `docker logs nc_app_bee_flow --tail 100`.
-4. Hit the SaaS health endpoint: `curl https://server.beeflow.nl/api/health` (or your self-hosted URL).
-
-If the SaaS health is fine but the wizard still shows "Setup in progress", the tenant-key bootstrap probably ran but the SaaS didn't finish creating the org row. Restart the connector to force re-bootstrap.
+4. Hit the Bee Flow server's health endpoint: `curl https://server.beeflow.nl/api/health` (or your self-hosted URL).
+5. Check the bootstrap state in the heartbeat (see above). If it is `awaiting_email_verification`, enter the emailed code in the embedded app; if it is `failed`, follow the category.
 
 ## `ERR_INVALID_CHUNKED_ENCODING` on SSE responses
 
@@ -175,31 +183,42 @@ This only affects the **`docker-install` / Docker-Socket-Proxy daemons**, where 
 
 When the browser shows `ERR_INVALID_CHUNKED_ENCODING` and the chat stream dies mid-reply, the issue is Nextcloud's AppAPI proxy stripping the `Transfer-Encoding: chunked` header from the connector's SSE response without rewriting the body. The connector works around this by forcing `useChunkedEncodingByDefault=false` and adding `Connection: close` on every SSE proxy hop, so plain `Content-Length`-less bodies flow through cleanly.
 
-If you still see it after upgrading to a connector built from commit `af26662` or later:
+If you still see it:
 
-1. Verify your `nc_app_bee_flow` container is up-to-date: `docker exec nc_app_bee_flow node -e "console.log(require('./package.json').version)"`.
+1. Verify your `nc_app_bee_flow` container is up-to-date: `docker exec nc_app_bee_flow node -p "require('/app/package.json').version"`, and compare with the latest connector release.
 2. Confirm no upstream reverse proxy (nginx, traefik) is re-introducing chunked encoding on the NC → browser hop — check `proxy_buffering off;` and `proxy_http_version 1.1;` in the NC vhost.
 3. Capture a `curl -N -v https://<nc-host>/index.php/apps/app_api/proxy/bee_flow/api/...` against an SSE endpoint and attach the headers to a bug report — the response should have `Connection: close` and no `Transfer-Encoding`.
 
-## Nextcloud 33.0.0 — broken events listener
+## Automations never fire (webhook_listeners)
 
-NC 33.0.0 ships AppAPI with a broken `EventsListenerController` that returns 500 to every `POST /ocs/v1.php/apps/app_api/api/v1/events_listener`. The connector probes the first call, detects this, and **skips the rest of the registrations** with a log line:
+Automations that react to something in Nextcloud — a file, a calendar change, a form submission, a Tables row, a Deck card — are delivered by Nextcloud's bundled **Webhook Listeners** app. It is not enabled by default. Without it the connector logs:
 
 ```
-[Init] AppAPI 33.0.0 detected — events listener disabled
+[Webhooks] The webhook_listeners app is not enabled on this Nextcloud — …
 ```
 
-Effect: user/group changes in NC won't auto-sync to Bee Flow until you upgrade. The 6-hourly **NC Sync Backstop** job catches up — most teams won't notice. Upgrade to 33.0.1+ to restore real-time sync.
+and retries quietly in the background. Fix:
+
+```bash
+sudo -u www-data php occ app:enable webhook_listeners
+sudo -u www-data php occ webhook_listeners:list     # one row per event, pointing at the connector
+```
+
+The rows appear within a minute. If events still arrive late, Nextcloud's background jobs are not running often enough; see [Enable real-time triggers](Install-on-Nextcloud#4a-enable-real-time-triggers). A line such as `[Webhooks] <n> registered, <n> skipped (optional apps), <n> failed` in the connector log shows what was registered. Events of optional apps (Forms, Tables, Deck) are skipped when that app is not installed.
+
+User and group changes are not delivered by event: Nextcloud's user and group events cannot be webhooked. Users and groups are synced by the Bee Flow server automatically every 6 hours; use **Sync now** in **Settings → Organisation → Nextcloud Sync** for an immediate sync.
 
 ## HMAC clock-skew rejections
 
-If Bee Flow service-side calls fail with:
+The Bee Flow server's calls back into Nextcloud (`/nc/*`) are rejected with:
 
 ```
-401 Unauthorized: HMAC timestamp out of skew window
+401 {"error":"Missing or invalid X-Beeflow-Sig"}
 ```
 
-…the connector and the Bee Flow server have clocks more than 5 minutes apart. Fix:
+when the signature is wrong or its timestamp is more than 5 minutes off the connector's clock, and with `429 Too many invalid signatures` after more than 60 failures in a minute. In practice Files, Calendar or Mail tools fail, and the connector log shows `[ncProxy] N consecutive signature rejections`. `/setup/diagnostics` shows the count under `callbackSignatures`. Under HaRP about ten rejections within 300 seconds can get the Bee Flow server's IP temporarily banned, which then affects all Nextcloud access, so fix this promptly.
+
+Causes: the clocks of the connector host and the Bee Flow server are more than 5 minutes apart, or the tenant key was rotated on one side only (run **Run diagnostic** on the setup page to compare fingerprints). Fix the clock:
 
 ```bash
 sudo timedatectl set-ntp true
@@ -214,13 +233,13 @@ sudo -u www-data php occ app_api:app:setenv bee_flow BEEFLOW_SIG_SKEW_SECONDS 60
 
 ## JWT TTL expired
 
-The connector mints short-lived JWTs (default 300 s) for browser-side calls. If you see:
+For every request from the app the connector mints a short-lived JWT (default 300 s) signed with the tenant key. If the Bee Flow server rejects it, the app gets:
 
 ```
-401 Unauthorized: token expired
+401 {"error":"Invalid connector token"}
 ```
 
-…the SPA's token wasn't refreshed in time. The frontend usually auto-refreshes; if it doesn't, hard-reload the page. If it still fails, raise the TTL temporarily:
+and the server log shows `[ConnectorJWT] Auth failed …: token expired`. Because the token is minted per request, this almost always means the clocks of the connector host and the Bee Flow server disagree (see the section above). Fix the clock. If you need to, raise the TTL temporarily:
 
 ```bash
 sudo -u www-data php occ app_api:app:setenv bee_flow BEEFLOW_JWT_TTL_SECONDS 600
@@ -238,21 +257,19 @@ sudo -u www-data php occ app_api:app:setenv bee_flow BEEFLOW_JWT_TTL_SECONDS 600
 | Bee Flow server (self-hosted) | `docker logs beeflow-server --tail 200 -f` |
 | AppAPI deploy state | `occ app_api:app:list` and `occ app_api:app:status bee_flow` |
 | Heartbeat | `occ app_api:app:heartbeat bee_flow` |
+| Bootstrap state and callback-signature health | `/setup/diagnostics` (Nextcloud admin) |
 
 ## Recovery commands cheat sheet
 
 ```bash
-# Stop, remove, redeploy from clean
+# Stop, remove, redeploy from clean (without --rm-data the tenant key stays in the app's data volume;
+# onto a new daemon, capture the key first: see "Migrate to HaRP")
 sudo -u www-data php occ app_api:app:unregister bee_flow
 sudo -u www-data php occ app_api:app:register bee_flow \
   --info-xml https://raw.githubusercontent.com/Bee-Flow/connector/main/appinfo/info.xml
 
-# Force a fresh tenant-key bootstrap
-docker exec nc_app_bee_flow rm /data/tenant-key.json
-docker restart nc_app_bee_flow
-
-# Pin to a specific connector version
-sudo -u www-data php occ app_api:app:update bee_flow --image-tag 0.2.0
+# Update to the newest connector release
+sudo -u www-data php occ app_api:app:update bee_flow
 ```
 
 ## Where to ask

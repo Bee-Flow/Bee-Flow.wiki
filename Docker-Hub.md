@@ -17,8 +17,19 @@ This page covers only what differs when pulling from Docker Hub. For the install
 | `beeflowapp/agent-hub` | Web interface (nginx + React) | `80`, published as `5176` |
 | `beeflowapp/guard` | Privacy Shield — PII detection and redaction | `8100` |
 
-The optional sidecars (`classify`) are **not** on Docker Hub.
-Pull those from `ghcr.io/bee-flow` — it is public and needs no login.
+The headless browser sidecar (`pwt-runner`, part of the `core` profile) and the optional `classify`
+sidecar are **not** on Docker Hub. Pull those from `ghcr.io/bee-flow` — it is public and needs no
+login. The compose file takes the browser image from `BROWSER_IMAGE`, so with Docker Hub set it
+next to `REGISTRY` and `TAG` (same tag as the server, because the two must come from the same
+release):
+
+```bash
+BROWSER_IMAGE=ghcr.io/bee-flow/pwt-runner:v2026.11.02.5
+```
+
+The same goes for `classify`: its image is `ghcr.io/bee-flow/classify`, and with
+`REGISTRY=docker.io/beeflowapp` the `classify` profile cannot pull it. Use the GHCR registry for
+installs that run it.
 
 > [!NOTE]
 > The license server (`license-server`) is private: its source is not in the public repository and
@@ -39,7 +50,8 @@ To make it stick, put both in your `.env` instead of typing them each time:
 
 ```bash
 REGISTRY=docker.io/beeflowapp
-TAG=2026.08.19-918
+TAG=v2026.11.02.5
+BROWSER_IMAGE=ghcr.io/bee-flow/pwt-runner:v2026.11.02.5
 ```
 
 Everything else — secrets, first-run admin password, profiles — works exactly as described in
@@ -57,7 +69,7 @@ docker compose -f docker-compose.from-registry.yml --profile core --profile guar
 | Tag | Meaning |
 |-----|---------|
 | `latest` | The current production release. Moves with every release. |
-| `2026.08.19-918` | One specific release — the release date and its build number. |
+| `v2026.11.02.5` | One specific release — the tag of the release on the [GitHub Releases page](https://github.com/Bee-Flow/Bee-Flow/releases), a date plus a counter. Older releases look like `2026.08.19-918`. |
 
 **Pin a version in production.** `latest` is convenient for a first look, but it means a
 `docker compose pull` can move you to a new release at a moment you did not choose. Set `TAG` to
@@ -65,7 +77,7 @@ a version and upgrade deliberately:
 
 ```bash
 # .env
-TAG=2026.08.19-918
+TAG=v2026.11.02.5
 ```
 
 Server and web interface must be on the **same version** — they are released together and the API
@@ -77,7 +89,7 @@ is why they share the variable.
 Pick the new version, then pull and recreate:
 
 ```bash
-# .env → TAG=2026.09.02-931
+# .env → TAG=v2026.11.09.1
 docker compose -f docker-compose.from-registry.yml --profile core pull
 docker compose -f docker-compose.from-registry.yml --profile core up -d
 ```

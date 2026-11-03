@@ -2,11 +2,11 @@
 
 When you act on a Nextcloud item, the connector sends the item to the Bee Flow service over TLS. This page is the authoritative description of what's sent, when, and what is **never** sent.
 
-## Always sent (on first install + on every login)
+## Always sent
 
-- Your Nextcloud user ID, email, display name
-- Group memberships (used to identify your tenant and apply group-based permissions)
-- The NC instance ID and version (used by the SaaS to detect spoofing)
+- **At setup** (first start, and again when the connector re-binds): the NC instance ID, version, theming name and base URL (the server re-checks them against your Nextcloud to detect spoofing), and the user ID, email and display name of each Nextcloud admin that has an email address.
+- **With every request from the Bee Flow app**: a short-lived token signed with the tenant key that carries your Nextcloud user ID, email, display name and whether you are a Nextcloud admin.
+- **At user sync**: the Bee Flow server reads users and group memberships from Nextcloud through the signed `/nc/*` proxy (automatically every 6 hours, or on **Sync now**); the connector does not push them.
 
 ## Sent on demand (per user action)
 
@@ -46,23 +46,26 @@ The connector forwards individual requests; nothing is copied, mirrored or index
 | Tasks | VTODO objects (title, due date, completed flag) | CalDAV |
 | Activity | Read-only activity feed entries | `/ocs/v2.php/apps/activity/api/v2/activity` |
 | Notifications | Notification IDs you reference, dismissed | `/ocs/v2.php/apps/notifications/api/v2/notifications` |
+| Tables | Table, column and row data you point at | `/index.php/apps/tables/api/1/...` |
+| Forms | Forms and their submissions | `/ocs/v2.php/apps/forms/api/v3/...` |
+| Teams | Team names, members, shares | `/ocs/v2.php/apps/circles/circles...` |
 | User Status | Your status text + emoji | `/ocs/v2.php/apps/user_status/api/v1/user_status` |
 
 Every request is signed with the tenant-key HMAC and bound to your NC user ID — see [Architecture](Nextcloud-connector-Architecture).
 
 ## Inbound webhooks (NC → connector → SaaS)
 
-NC fires events to the connector. Five events are subscribed:
+Automation triggers use Nextcloud's `webhook_listeners` app (see [Architecture](Nextcloud-connector-Architecture#event-subscriptions)). Nextcloud fires an event to the connector, which signs it with the tenant key and forwards it to the Bee Flow server:
 
-| NC event | Forwarded to SaaS as |
-|----------|----------------------|
-| `UserCreatedEvent` | `user.created` |
-| `UserDeletedEvent` | `user.deleted` |
-| `UserChangedEvent` | `user.updated` |
-| `Group\UserAddedEvent` | `group.member_added` |
-| `Group\UserRemovedEvent` | `group.member_removed` |
+| Area | What is forwarded |
+|------|-------------------|
+| Files and tags | Event type, file ID, path relative to the user, name, extension, the acting user's ID and display name, time. Never the file content |
+| Calendar | Event identifiers, calendar ID, calendar owner and who the calendar is shared with (principal and read-only flag, no names). Never the event body |
+| Forms | Form ID, title and owner, submission ID, submitter, time. Never the answers |
+| Tables | Table and row IDs and the row's values (and the previous values on an update), as the Tables app sends them |
+| Deck | Card event type and card fields (title, description, board and stack IDs, due date, done/archived state, label titles, assigned user IDs) |
 
-The forwarded payload contains the affected user ID and (for group events) the group ID. Names, emails, and group lists are pulled fresh from NC by the SaaS via the HMAC `/nc/*` proxy when needed — they're not pushed in the event payload.
+If `webhook_listeners` is not enabled, none of this is sent. Nextcloud's own user and group events are not forwarded at all.
 
 ## Encryption in transit
 
@@ -75,21 +78,19 @@ The forwarded payload contains the affected user ID and (for group events) the g
 
 For self-hosters: you choose your own TLS termination on the Bee Flow service. Caddy / Nginx / Traefik examples in [Self-hosting → Docker Compose](Docker-Compose).
 
-## Privacy Shield (in-tenant filter)
+## Privacy Shield
 
-Before any prompt leaves the connector, the **[Privacy Shield](Privacy-shield)** scans for sensitive data and replaces matches with placeholders. The model only ever sees the placeholders. The original values are restored in the reply, only on your screen.
-
-Default detection covers email addresses, phone numbers, IBANs, BSNs (NL), credit-card numbers, IP addresses and credentialed URLs. Strict mode adds person names, dates of birth, addresses, organisation names, passport / ID numbers. See the full category list on the Privacy Shield page.
+Before a prompt reaches the language model, the **[Privacy Shield](Privacy-shield)** on the Bee Flow server scans it for sensitive data (the connector only forwards; it does not scan). Detection runs in the `guard-service` container of the Bee Flow server, so nothing goes to a third-party detection API. Detecting and blocking personal data is available in every tier (Free and up). With **Tokenize** (Pro and Enterprise) matches are replaced with placeholders, the model only ever sees the placeholders, and the original values are restored in the reply, only on your screen. See the Privacy Shield page for the category list.
 
 ## Retention
 
 | Layer | Retention |
 |-------|-----------|
 | Connector RAM | Per-request only — no on-disk caching of fetched items |
-| Connector tenant-key cache | `${APP_PERSISTENT_STORAGE}/tenant-key.json`, mode `0600`. Persists across restarts. Contains: `tenantKey`, `organizationId`, `organizationName`, `cachedAt`. |
+| Connector tenant-key cache | `${APP_PERSISTENT_STORAGE}/tenant-key.json`, mode `0600`. Persists across restarts. Contains: `tenantKey`, `organizationId`, `organizationName`, `ncInstanceId`, `ncVersion`, `boundApiBaseUrl`, `provisionedAt`. |
+| Connector state files | Next to it in `${APP_PERSISTENT_STORAGE}`: `setup-config.json` (server choice, public Nextcloud URL), `pending-bootstrap.json` and `bootstrap-last-error.json` while a bootstrap is open or failed, `talk-bot.json` (the Talk bot secret), `studio-app-menus.json` and `nc-trust/pins.json`. No user content |
 | Bee Flow service (chat history) | As long as the conversation exists (deletable by the user) |
 | Bee Flow service (raw file bodies) | Held only for the duration of the LLM turn unless explicitly indexed into a Knowledge Base |
-| Audit log | 90 days by default; configurable per-org (Enterprise+) |
 
 ## How to inspect what's leaving
 
@@ -98,7 +99,7 @@ Default detection covers email addresses, phone numbers, IBANs, BSNs (NL), credi
 | Per-call NC API access | `tail -f data/nextcloud.log \| grep bee_flow` |
 | Per-call connector activity | `docker logs nc_app_bee_flow --tail 200 -f` |
 | Per-tool-call provenance in chat | Inline tool-call rows in the conversation — click to expand request/response |
-| Per-org audit | **Admin → Audit & compliance** (Enterprise+) |
+| Per-org audit | **Admin → Audit & compliance** (audit log export and the Compliance Center are Enterprise features) |
 
 ## Full policy
 

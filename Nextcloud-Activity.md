@@ -13,9 +13,8 @@ The [Activity](https://apps.nextcloud.com/apps/activity) app surfaces a unified 
 
 | Tool | Purpose |
 |------|---------|
-| `nextcloud_activity_list` | List recent activity entries. |
-| `nextcloud_activity_search` | Filter by date range / type / user. |
-| `nextcloud_activity_get` | Fetch a single entry. |
+| `nextcloud_activity_list` | Recent activity events (file changes, shares, comments, mentions, calendar invites), newest first. Filter by time (`since`), by `filter` (`all`, `self`, or `by` for others' actions on your data) and by `type`; up to 200 events. |
+| `nextcloud_activity_list_for_file` | The events for one file or folder: changes, comments and shares. |
 
 ## Activity types
 

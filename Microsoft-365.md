@@ -8,25 +8,22 @@ Bee Flow connects to Microsoft 365 via OAuth 2.0 against Microsoft Graph.
 2. Add the redirect URIs you need. They are different for the two flows and both must be registered if you use both:
    - Signing in with Entra ID: `https://your-host/auth/callback/microsoft`
    - Connecting Outlook / Teams / OneDrive: `https://your-host/api/integrations/microsoft/callback`
-3. Under **API permissions**, add the Microsoft Graph delegated permissions you need (see scopes below). Grant admin consent if your tenant requires it.
-4. Set environment variables:
-   ```bash
-   OAUTH_MICROSOFT_CLIENT_ID=<application_id>
-   OAUTH_MICROSOFT_CLIENT_SECRET=<client_secret>
-   OAUTH_MICROSOFT_TENANT=common      # or your tenant ID
-   ```
-5. Restart the server.
+3. Under **API permissions**, add the Microsoft Graph delegated permissions Bee Flow requests (see below). Grant admin consent if your tenant requires it.
+4. In Bee Flow, go to **Admin → Authentication**, open the Microsoft / Azure AD provider, and enter the **Application (Client) ID**, the **Client Secret** value and the **Tenant ID** (`common`, or your Directory (tenant) ID for a single-tenant app). There are no environment variables for this.
+5. Users then see the Microsoft 365 connect tile in **Settings → Connections**.
 
 ## Integrations & scopes
 
-| Integration ID | Graph scopes | Tools |
-|----------------|--------------|-------|
-| `outlook` | `Mail.Read`, `Mail.ReadWrite`, `Mail.Send`, `User.Read` | `outlook_search`, `outlook_list_recent`, `outlook_read`, `outlook_read_many`, `outlook_compose` |
-| `outlook-readonly` | `Mail.Read`, `User.Read` | `outlook_search`, `outlook_list_recent`, `outlook_read`, `outlook_read_many` |
-| `ms-calendar` | `Calendars.ReadWrite` | `mscal_list`, `mscal_search`, `mscal_create`, `mscal_update`, `mscal_delete` |
-| `ms-contacts` | `Contacts.Read` | `mscontacts_list`, `mscontacts_search` |
-| `onedrive` | `Files.Read.All`, `Files.ReadWrite` | `onedrive_list`, `onedrive_search`, `onedrive_read`, `onedrive_upload` |
-| Teams meeting notes | `Calendars.ReadWrite`, `OnlineMeetings.ReadWrite`, `OnlineMeetingRecording.Read.All`, `OnlineMeetingTranscript.Read.All` | — (no agent tools; powers [Meeting Notes](#microsoft-teams-meeting-notes)) |
+All Microsoft 365 integrations share one Microsoft connection. The consent covers these delegated scopes: `User.Read`, `Mail.Read`, `Mail.Send`, `Calendars.ReadWrite`, `Files.ReadWrite`, `Contacts.ReadWrite`, `offline_access`, and for [Teams meeting notes](#microsoft-teams-meeting-notes) `OnlineMeetings.ReadWrite`, `OnlineMeetingRecording.Read.All`, `OnlineMeetingTranscript.Read.All` and `OnlineMeetingArtifact.Read.All`. Using a shared mailbox adds `Mail.Read.Shared` and `Mail.Send.Shared`.
+
+| Integration ID | Tools |
+|----------------|-------|
+| `outlook` | `outlook_search`, `outlook_list_recent`, `outlook_read`, `outlook_read_many`, `outlook_compose` |
+| `outlook-readonly` | `outlook_search`, `outlook_list_recent`, `outlook_read`, `outlook_read_many` |
+| `ms-calendar` | `ms_calendar_list_events`, `ms_calendar_search_events`, `ms_calendar_create_event`, `ms_calendar_update_event`, `ms_calendar_delete_event` |
+| `ms-contacts` | `ms_contacts_list`, `ms_contacts_search`, `ms_contacts_create`, `ms_contacts_update` |
+| `onedrive` | `onedrive_search`, `onedrive_list_files`, `onedrive_list_recent`, `onedrive_get_file`, `onedrive_create_folder` |
+| Teams meeting notes | No agent tools; powers [Meeting Notes](#microsoft-teams-meeting-notes) |
 
 The two Outlook flavours exist for orgs that want a strict-read-only audit-friendly variant alongside a full read-write one.
 
@@ -35,28 +32,24 @@ The two Outlook flavours exist for orgs that want a strict-read-only audit-frien
 ### Outlook
 
 - Calls Graph `/me/messages`. Search uses `$search` with KQL syntax (`from:alice subject:invoice`).
-- Reply preserves conversation thread (`conversationId`).
-- Drafts go to `/me/mailFolders/drafts/messages`.
-- Attachments via `/me/messages/{id}/attachments`.
+- `outlook_compose` prepares a new email or a reply for your approval; a reply keeps the conversation thread.
+- A shared mailbox can only be used with your own Microsoft connection, not with a connection someone else lends.
 - **Many emails at once** — `outlook_read_many` reads up to 100 emails through Graph [JSON batching](https://learn.microsoft.com/en-us/graph/json-batching) (20 per request), plus the attachment lists of those that have any, instead of one call per email in a *for each*.
 - **Throttling** — every Graph call waits out a 429 for as long as its `Retry-After` says (at most 30 seconds, up to three times) and sends again; a 503 or 504 is only retried for reads, never for a request that sends mail or creates an event. Outlook allows 10,000 requests per 10 minutes per mailbox, and a batch of 20 still counts as 20.
 
 ### MS Calendar
 
-- Calls `/me/events`. Recurrence supported.
-- Teams meetings auto-created when `isOnlineMeeting=true` is set.
-- Time-zone handling via `originalStartTimeZone` / `originalEndTimeZone`.
+- Calls `/me/events`. Creating an event shows a draft for your approval first.
+- Set `isOnlineMeeting` to add a Teams meeting link.
+- Time zones are passed with the event.
 
 ### MS Contacts
 
-- `/me/contacts` — read-only. We don't create/edit contacts to keep blast radius small.
+- Calls `/me/contacts`: list and search, plus create and update (with a preview you approve).
 
 ### OneDrive
 
-- `/me/drive/root` and `/me/drive/items/{id}/children`.
-- Search via `/me/drive/root/search(q='...')`.
-- Read returns binary, with text extraction for Office formats.
-- Upload via `PUT /me/drive/items/{parent}:/{name}:/content` for ≤4 MB; resumable session for larger files.
+- Search by name or content, browse folders, list files modified since a date, read a file and create folders.
 - An Excel or csv file in OneDrive can also become a live **datatable** — see [Spreadsheets as datatables](Spreadsheet-files-as-datatables).
 
 ## Microsoft Teams meeting notes
@@ -64,7 +57,7 @@ The two Outlook flavours exist for orgs that want a strict-read-only audit-frien
 > [!WARNING]
 > **Pro tier feature**
 >
-> Meeting Notes requires a Pro or higher licence key.
+> Meeting Notes requires the Pro licence or higher.
 
 The Teams meetings you **organise** become Meeting Notes — transcript, summary and action items, produced by Bee Flow's own pipeline. No bot joins the call.
 
@@ -120,7 +113,7 @@ Microsoft refresh tokens have a 90-day inactive lifetime. The server auto-refres
 
 ## Privacy
 
-Same Privacy Shield mechanism as Google. With Strict mode, recipient names, addresses and phone numbers tokenise.
+Same Privacy Shield mechanism as Google: results are scanned before they reach the model; tokenising personal data is Pro and above.
 
 ## Common errors
 
@@ -133,4 +126,4 @@ Same Privacy Shield mechanism as Google. With Strict mode, recipient names, addr
 
 ## EU-region deployments
 
-Set `OAUTH_MICROSOFT_TENANT=<your-tenant-id>` to lock the OAuth flow to a specific tenant. Combine with EU-region Microsoft Graph endpoints for data-residency compliance.
+Set the **Tenant ID** under **Admin → Authentication** to your Directory (tenant) ID to lock the OAuth flow to a specific tenant. Combine with EU-region Microsoft Graph endpoints for data-residency compliance.

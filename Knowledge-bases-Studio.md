@@ -4,6 +4,8 @@ This page is the UI walkthrough. For the technical underpinnings (embeddings, ch
 
 URL: `/app/studio/knowledge`. A knowledge base, its tab and an opened source all live in the path — `/app/studio/knowledge/<id>/<tab>/<sourceId>` — so every one of these screens is a link you can send someone.
 
+**Tier:** Free and up for knowledge bases built from files, text and web pages, with manual refresh. A refresh schedule and a table as a source start at Starter.
+
 ## The list
 
 **Studio → Knowledge** shows every knowledge base you may see. Per row: its name, what is in it, who may see it, what uses it, and how current its content is — "updated 2 min ago", "weekly · Mon", or the warning "empty, but in use" when nothing has ever arrived in a base something already depends on.

@@ -7,6 +7,7 @@
 | Integration ID | `nextcloud-tables` |
 | Auth | NC session (connector impersonation) |
 | Required NC app | `tables` (2.x) |
+| Access scope | Per user: off, only selected tables, or everything |
 | Source | `server/integrations/nextcloudTablesTools.js`, `server/core/dataEngine/sources/nextcloudTable/` |
 
 ## Tools
@@ -52,7 +53,7 @@ Two kinds, both ending up as a *link to a row* column:
 | `POST /api/datatables/nextcloud/link` | Link tables (`{scope, tables:[{ncTableId\|ncViewId, name, key}], relations:[{from:{ncTableId,ncColumnId}, to:{…}}]}`). |
 | `GET /api/datatables/:id/nextcloud` | The mirror's source and sync state. |
 | `POST /api/datatables/:id/nextcloud/refresh` | Refresh now. |
-| `PUT /api/datatables/:id/nextcloud` | Schedule and refresh-on-open. |
+| `PUT /api/datatables/:id/nextcloud` | Refresh-on-open. |
 | `PUT /api/datatables/:id/nextcloud/relations` | Declared relations. |
 | `POST /api/datatables/:id/nextcloud/relink` | Make the caller the linking account. |
 

@@ -5,6 +5,8 @@ conversations, a table of messages, a table of attachments, and a reading pane. 
 covers what the connector writes, how the reading pane shows it, and how an app can
 process new mail by itself.
 
+**Tier:** Enterprise, as part of [App Studio](App-Studio).
+
 ## The connector
 
 Add a **Mailbox** connector in **Data → Connectors**. It reads with the Google or Microsoft

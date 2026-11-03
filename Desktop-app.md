@@ -26,7 +26,7 @@ Desktop builds are published on the repository's
 everyone) come from Bee Flow's own download server once it is set up.
 
 There are two channels. **Stable** is what you want: tagged releases that do not
-change once published. **`desktop-dev`** is a rolling prerelease rebuilt from
+change once published. **Beta** follows `desktop-dev`, a rolling prerelease rebuilt from
 every merge — useful for trying something before it ships, and not something to
 put on a machine you depend on. Switch an installed copy between them under
 **Settings → Updates → Channel**; an app on Stable never sees a dev build.
@@ -172,7 +172,7 @@ Alongside that:
 
 ### Linking your Nextcloud account
 
-**Settings → Nextcloud → Link a Nextcloud account** uses Nextcloud's Login Flow v2 — the same
+**Settings → Nextcloud → Link a Nextcloud account…** uses Nextcloud's Login Flow v2 — the same
 handshake its own desktop client uses. Your real browser opens, where your session, your SSO and
 your second factor already work; you approve it there, and Nextcloud issues an **app password**
 scoped to Bee Flow, which you can revoke on its own under **Nextcloud → Settings → Security**.
@@ -181,16 +181,19 @@ Bee Flow never shows you a Nextcloud login form, and the password is never writt
 
 ### If Bee Flow does not find it
 
-Settings → Nextcloud shows what it found and what it did not. Two states that look alike and are
-not:
+**Settings → Nextcloud** shows what it found and what it did not, as a label next to
+**Nextcloud desktop client**. Two states that look alike and are not:
 
-- **"Desktop client not found"** — no configuration file. Bee Flow looks where the client actually
+- **not found** — no configuration file. Bee Flow looks where the client actually
   installs, including the Flatpak and Snap locations on Linux. If yours lives somewhere else, set
-  the path under **Advanced**.
-- **"Client not running"** — the configuration was read, so folders, accounts and WebDAV paths all
+  the path under **Advanced → Configuration file**. If the Nextcloud desktop app is not installed
+  at all, enter your server under **Nextcloud address**.
+- **client not running** — the configuration was read, so folders, accounts and WebDAV paths all
   work. What is missing is live sync state and the share dialog, which need the client running.
   If it *is* running and Bee Flow still says this, its local socket is somewhere unexpected; set it
-  under **Advanced**.
+  under **Advanced → Socket / named pipe**.
+
+Use **Look again** to check again after you start or install the client.
 
 ## What it sends, and to whom
 

@@ -2,12 +2,12 @@
 
 ![The automation builder canvas](images/automations.png)
 
-> [!WARNING]
-> **Pro tier feature**
+> [!NOTE]
+> **Licence**
 >
-> Requires a Pro or higher licence key. See [Tiers](Free-vs-paid-features).
+> The automation builder and automations for personal use are available on every licence, including Free. Sharing automations with others and approvals in automations need a Pro or higher licence. See [Tiers](Tiers).
 
-Automations (also called **automations**) are trigger-based workflows. When something happens — a cron tick, an inbound webhook, a Nextcloud event, or a button press — Bee Flow runs a graph of steps end-to-end and logs every input/output along the way.
+Automations (also called **routines**) are trigger-based workflows. When something happens — a cron tick, an inbound webhook, a Nextcloud event, or a button press — Bee Flow runs a graph of steps end-to-end and logs every input/output along the way.
 
 The same toolbox the chat assistant uses is available to automations: ~30 integrations, AI steps, generated media (image / video / audio / transcription), and a set of utility nodes for shaping data without code.
 
@@ -28,8 +28,13 @@ Every step has a stable `id`, a `type`, an optional `label`, and a set of `input
 |------|---------------|--------|
 | `schedule` | A cron expression in the org timezone. | `schedule_cron`, `schedule_tz` |
 | `webhook` | A signed POST to `/api/automation/webhook/{slug}` lands. | Create the URL and its signing secret in the trigger's Webhook panel; see [Webhook trigger format](#webhook-trigger-format). |
-| `event` | A subscribed app event happens (Nextcloud event poller every 30 s, Microsoft Graph subscription, integration webhooks). | Pick the event in the builder. |
+| `app_event` | A subscribed app event happens (for example a new email in a connected mailbox, a Nextcloud event or a Microsoft Graph subscription). | Pick the app and event in the builder. |
+| `form` | Someone submits the automation's form page. | Design the form in the builder; see [Forms](Forms). |
 | `manual` | A user clicks "Run now" in the UI, or calls `POST /api/automation/{id}/run`. | None. |
+| `agent_call` | An agent calls the automation as a tool. | A tool name, a description and the parameters the agent passes; they arrive as `trigger.output.<name>`. |
+| `app_trigger` | An App Studio app starts it. | The parameters the app passes; they arrive as `trigger.output.<name>`. |
+
+An automation can have more than one entry point (extra `app_event`, `schedule` and `webhook` triggers); a step reads `trigger.kind` to tell which one started the run.
 
 The next-run time for cron triggers is computed by [`server/automation/cron.js`](https://github.com/Bee-Flow/Bee-Flow). Due jobs are claimed atomically by the runner with `SELECT … FOR UPDATE SKIP LOCKED` so multiple server replicas can share the load without double-firing.
 
@@ -86,6 +91,25 @@ These run with no LLM call and no integration tool — they exist to shape data 
 | `dedupe` | **Remove duplicates** — drop duplicates by a chosen field (or by the whole item), preserving order. A `keyField` no item carries passes everything through with a warning rather than collapsing the list. |
 | `aggregate` | **Collect one field** — pluck ONE field from every item into a flat list. Reads `arrayRef` + `field`; writes `output.values` (array), `output.count`, `output.foundCount`. A field no item carries records the step as *skipped* rather than emitting a list of blanks. |
 | `summarize` | **Add up or count** — `sum / count / avg / min / max` of a numeric field across items. Writes `output.result` (single scalar), `output.op`, `output.count`, `output.usedCount`. A field no item carries records the step as *skipped*, not a green `0`: a notification saying "Total: €0" is worse than no answer. |
+
+### Other step types
+
+The validator accepts more step types than the tables above describe. In brief:
+
+| Step type | What it does |
+|-----------|--------------|
+| `approval` | Pauses the run until a person approves or rejects (run status `awaiting`). Needs Pro or higher. |
+| `parallel` | Runs branches side by side. |
+| `form_page` | Shows a form page to a visitor and waits for the answers. |
+| `parse_json` | Turns JSON text into fields. |
+| `data_extraction` | Pulls named fields out of text with a model. |
+| `read_table` / `table` / `datatable` | Read and write data tables. |
+| `knowledge_write` | Adds text to a knowledge base; a near-duplicate is handled as `skip`, `merge`, `replace` or `add`. |
+| `fill_document` | Fills a document designed in Studio → Documents with the run's values and keeps the PDF. |
+| `guard`, `tokenize`, `untokenize` | Privacy steps: check data against the Privacy Shield, replace values with placeholders and restore them. Need Pro or higher. |
+| `call_layer`, `layer_output`, `call_block` | Reuse another automation or a reusable block. |
+| `return_to_app` | Ends the run and hands the result back to an app. |
+| `note` | A comment on the canvas; it does nothing at run time. |
 
 ### Flatten a list
 
@@ -550,11 +574,11 @@ at `trigger.headers.<name>`, lowercased with dashes turned into underscores:
 `x-*` header. `X-BeeFlow-Signature` and `X-BeeFlow-Nonce` are never passed
 on.
 
-## Tier limits
+## Licence
 
-- **Pro** — up to 100 active automations per org. Min cron interval: 5 min.
-- **Enterprise** — unlimited active automations. Min cron interval: 1 min. Approval steps. Webhook IP-allowlist.
-- **Full** — same as Enterprise plus white-labelled webhook URLs.
+- **Free and higher** — the automation builder, and automations for personal use.
+- **Pro and higher** — sharing automations, and approvals in automations and apps. Privacy steps in automations (tokenise and untokenise) also need Pro or higher.
+- **Enterprise** — App Studio apps that start automations, Playbooks, and Solutions and Blueprints that package them.
 
 ## Where to next
 

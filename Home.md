@@ -16,7 +16,7 @@ Bee Flow is an alternative to ChatGPT Teams and Microsoft Copilot for organisati
 | Self-host it | [Self-hosting](Self-hosting) | Run Bee Flow on your own infrastructure with Docker Compose or Kubernetes, and keep it up to date. |
 | See what it can do | [Features](Features) | Chat and agents, knowledge bases, automations, voice and meeting notes, and which licence tier includes what. |
 | Build with Studio | [Studio](Studio) | Build agents, skills, knowledge bases, automations, apps, webpages and forms for your organisation. |
-| Connect my tools | [Integrations](Integrations) | Bee Flow ships connectors for ~30 external services. |
+| Connect my tools | [Integrations](Integrations) | Bee Flow ships connectors for about 40 external services and built-in capabilities. |
 | Administer my organisation | [Admin](Admin) | Manage users, groups, integrations, settings, audit and compliance for your organisation. |
 | Understand the licence | [Licensing](Licensing) | Bee Flow uses fair-code licensing. |
 | Use the API | [API](API) | Bee Flow exposes a REST + Server-Sent Events API. |

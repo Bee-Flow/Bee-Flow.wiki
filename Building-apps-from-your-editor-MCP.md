@@ -27,9 +27,9 @@ recreate the server container. While the variable is unset the route is never
 mounted and the module is never loaded, so `/mcp/studio` simply does not exist.
 
 Then create a token for the user whose apps you want to edit. In Bee Flow open
-**Settings → MCP tokens**, give the token a name, tick the `studio` server (level
-*read* to inspect only, *write* to build), and optionally restrict it to specific
-tools, to a list of IP ranges, or give it an expiry. The token is shown **once**;
+**Settings → Security → MCP tokens** and choose **Create token**. Give the token a name, switch on the **Studio** server (level
+**Read only** to inspect only, **Read and write** to build), and optionally restrict it to specific
+tools, to a list of IP addresses or ranges, or give it an expiry. The token is shown **once**;
 revoke it from the same list. The older single token from
 `scripts/mint-mcp-token.js --email you@example.com` still works (the
 [Nextcloud assistant integration](Nextcloud-connector) uses it for `/mcp`) with
@@ -52,7 +52,8 @@ single `POST` with JSON-RPC and does not open an SSE stream.
 The same tools the in-product builder agent uses — `app_upsert_table`,
 `app_seed_records`, `app_add_screen`, `app_add_components`, `app_set_action`,
 `app_bind_action`, `app_set_mailbox_hook` (run an action for each new mail, see
-[Mailbox apps](Mailbox-apps)), `app_dry_run`, `app_screenshot`, `app_finalize` and the rest —
+[Mailbox apps](Mailbox-apps)), `app_list_templates` / `app_apply_template`, `app_set_roles`,
+`app_set_theme`, `app_dry_run`, `app_screenshot`, `app_finalize` and the rest —
 plus three entry points:
 
 | Tool | Purpose |
@@ -78,7 +79,7 @@ Four independent gates, all of which must pass:
    active Bee Flow user, carries the `studio` server in its scope, and comes from
    an address its own IP list and the organisation policy allow. Read-level tokens
    only ever see and call read-only tools.
-3. The `app_studio` licence capability for that user, re-checked on every call
+3. App Studio must be available to that user (App Studio is an Enterprise feature), re-checked on every call
    so a lapsed licence stops an already-connected client.
 4. Write access to the target app — the same owner check the REST API uses.
 
@@ -89,7 +90,7 @@ never another user's apps.
 
 Org admins can switch MCP off for the organisation, allow it only from given IP
 ranges, limit it to certain roles or users, and refuse legacy tokens, under
-**Organisation → Security → MCP access**. The strictest rule wins, and a refusal
+**Settings → Organisation → MCP Access**. The strictest rule wins, and a refusal
 never says which rule failed. Details are in
 [Building automations from your editor](Building-automations-from-your-editor-MCP#organisation-policy).
 

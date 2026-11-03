@@ -25,17 +25,17 @@ on.
 
 ## Creating a token
 
-Open **Settings → MCP tokens**, give the token a name and tick the `cms` server:
+Open **Settings → Security → MCP tokens**, choose **Create token**, give the token a name and switch on the **Website (CMS)** server:
 
 | Level | What the token can do |
 | --- | --- |
-| *read* | Look: list sites, read pages and settings, list assets, take screenshots. |
-| *write* | Everything above plus edit the **draft**: pages, blocks, settings, translations, uploads, duplicate a site. |
-| *write* + **Allow publishing** | Additionally `cms_publish` and `cms_set_live_site`: change what visitors see. |
+| **Read only** | Look: list sites, read pages and settings, list assets, take screenshots. |
+| **Read and write** | Everything above plus edit the **draft**: pages, blocks, settings, translations, uploads, redirects, duplicate a site. |
+| **Read and write** + **May publish the website** | Additionally `cms_publish` and `cms_set_live_site`: change what visitors see. |
 
 Publishing is a separate switch and is off unless you tick it. A legacy
 `bfmcp.…` token can edit but never publish, and gets no upload URLs: create a
-named token in Settings → Security for that. The token can also be limited to a
+named token under Settings → Security for that. The token can also be limited to a
 list of tools, a list of IP ranges and an expiry; the token is shown once.
 
 The user the token belongs to must be a CMS administrator — the same test the
@@ -66,7 +66,8 @@ touching the current draft.
 | Translations | `cms_get_locale_overrides`, `cms_set_locale_override` |
 | Blog | `cms_list_posts`, `cms_get_post`, `cms_create_post`, `cms_update_post`, `cms_delete_post`, `cms_set_post_translation`, `cms_update_blog_settings` (see [Blog posts](#blog-posts)) |
 | Media | `cms_list_assets`, `cms_request_upload`, `cms_upload_status` |
-| Check | `cms_screenshot` |
+| Redirects | `cms_list_redirects`, `cms_set_redirect` (301 or 302 from an old path to a new path, or to an allowed external https host with `external: true`), `cms_delete_redirect`. A renamed page already gets its own 301. Draft until `cms_publish`. |
+| Check | `cms_screenshot`, `cms_check_links` (broken internal links: missing page or address; `external: true` also requests the external URLs) |
 | Publish | `cms_publish`, `cms_set_live_site` (need the publishing scope) |
 
 The page, block, navigation and design tools are the very tools the in-product

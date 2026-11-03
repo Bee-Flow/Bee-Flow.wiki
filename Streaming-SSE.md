@@ -40,10 +40,11 @@ a client should ignore names it does not know.
 | `tool_end` | `{"name": "...", "result": ...}` | The tool returned (or was blocked by a privacy rule; the result then says so). |
 | `conversation_created` | `{"conversationId": "..."}` | Direct chat: a new conversation was started for this turn. |
 | `title_generated` | `{"title": "..."}` | Agent chat: a title was generated for the conversation. |
-| `dlp_preview` | `{"decisionId":"dlp_...", "findings":[...], "redactedText":"...", "provider":{...}}` | Privacy Shield paused the stream and wants the user to confirm `redact`/`block`/`allow` for sensitive content. |
-| `dlp_resolved` | `{"appliedChoice":"redact","redactedCount": 3, "categories":["email","phone"]}` | Privacy Shield applied a decision (either user-supplied or `auto_redact`). |
-| `dlp_blocked` | `{"reason":"policy_block", "findings":[...]}` | Privacy Shield rejected the prompt — stream ends. |
-| `privacy_token_map` | `{"tokenMap":{"[email_1]":"alice@..."}, "source":"dlp"}` | Token-to-original map for the redacted prompt (debug; only when `showRawPayload=true`). |
+| `dlp_preview` | `{"decisionId":"dlp_...", "provider":{...}, "reviewText":"...", "findings":[...], "summary":{...}, "defaultChoice":"redact"}` | Privacy Shield paused the stream and wants the user to confirm `redact`/`block`/`allow` for sensitive content. |
+| `dlp_resolved` | `{"appliedChoice":"redact", "redactedCount":3, "provider":{...}, "categories":["email","phone"], "automatic":false, "decisionMs":1200}` | Privacy Shield applied a decision (either user-supplied or automatic). |
+| `dlp_blocked` | `{"reason":"policy_block", "findings":[...], "provider":{...}}` | Privacy Shield rejected the prompt (`reason` is `policy_block`, `user_blocked`, `timeout` or `rejected`) — stream ends. |
+| `privacy_payload` | `{"tokenizedPrompt":"...", "provider":"...", "source":"dlp", "timestamp":0}` | The redacted prompt as sent to the model (only when `showRawPayload` is on). |
+| `privacy_token_map` | `{"tokenMap":{"[email_1]":"alice@..."}, "source":"dlp"}` | Token-to-original map for the redacted prompt (debug; only when `showRawPayload` is on). |
 | `done` | the finished turn (the exact fields differ per chat surface) | Turn complete. |
 | `error` | `{"error": "...", "code": "..."}` | Fatal error; stream closes. |
 
@@ -82,7 +83,7 @@ When Privacy Shield is configured with `piiAction: "ask"` and the user prompt co
 
 ```
 event: dlp_preview
-data: {"decisionId":"dlp_lq3xz0_a1b2c3","findings":[{"label":"email","category":"email","source":"azure"}],"redactedText":"Email [email_1] about the contract.","provider":{"displayName":"Azure PII"}}
+data: {"decisionId":"dlp_lq3xz0_a1b2c3","provider":{"displayName":"Azure PII"},"reviewText":"Email alice@example.com about the contract.","findings":[{"id":"azure_0","label":"email","category":"email","source":"azure","offset":6,"length":17,"text":"alice@example.com"}],"summary":{"email":1},"defaultChoice":"redact"}
 ```
 
 The client must resolve the decision:
@@ -94,7 +95,7 @@ Content-Type: application/json
 { "decisionId": "dlp_lq3xz0_a1b2c3", "choice": "redact", "rememberForConversation": true }
 ```
 
-`choice` is `redact` / `block` / `allow`. The decision queue resolves the paused promise and the original SSE stream resumes with the chosen action — emitting `dlp_resolved` on success or `dlp_blocked` (with `reason: "user_blocked"`) when the user picks `block`. Pending decisions time out after 60 seconds (fails closed → treated as `block`).
+`choice` is `redact` / `block` / `allow`. Optional fields: `rememberForConversation` (a boolean) and `manualAdditions` (up to 200 `{offset, length}` marks the user added for `redact`). The body is validated strictly: unknown fields are refused. The decision queue resolves the paused promise and the original SSE stream resumes with the chosen action — emitting `dlp_resolved` on success or `dlp_blocked` (with `reason: "user_blocked"`) when the user picks `block`. A pending decision times out after 10 minutes (fails closed: treated as `block`, with `dlp_blocked` and `reason: "timeout"`). While the review screen is open the client keeps it alive with `POST /api/chat/dlp-decision/touch` and `{ "decisionId": ... }`.
 
 ## Reconnection
 

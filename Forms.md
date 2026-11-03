@@ -11,9 +11,8 @@ a route carrying it would write it into the address bar, the history and every
 screenshot of this screen. For the same reason Forms is absent from Studio's "recently
 edited" panel and from Studio search.
 
-**Tier:** Community. The section is gated on `automations`, exactly like Automations
-and Datatables, because it is the same server mount (`/api/automation`, and
-`GET /forms` carries no extra gate). `automations` is part of the free Community core.
+**Tier:** Free and up, the same as Automations and Datatables: a form is part of an
+automation.
 
 ## A directory, not an editor
 

@@ -34,9 +34,14 @@ LEARN_MEDIA_AUTO=off
 ```
 
 ```bash
-# on a machine with internet: download the pack tarball, then on the Bee Flow host:
-npm run learn-media:fetch -- /path/to/learn-media-pack.tar.gz
+# on a machine with internet: download the pack tarball, then, from a checkout of the
+# repository (the script is not in the server image), on the Bee Flow host:
+LEARN_MEDIA_DIR=/path/to/the/server/learn-media-folder \
+  npm run learn-media:fetch -- /path/to/learn-media-pack.tar.gz
 ```
+
+`LEARN_MEDIA_DIR` must be the directory the server reads. With the Compose stack that is the
+`learn-media` folder inside the `beeflow-data` volume (`/app/data/learn-media` in the container).
 
 The tarball is checked against the same manifest and sha256 rules as the automatic route,
 and installed atomically. Set `LEARN_MEDIA_PACK_SHA256` to also check the tarball itself.
