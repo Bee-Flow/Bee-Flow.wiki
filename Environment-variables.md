@@ -23,6 +23,7 @@ repository — every supported variable is listed there with its rationale:
 |----------|---------|---------|
 | **`SESSION_SECRET`** | — (boot fails) | Signs the session cookie and derives keys for feature-scoped vaults. Must be a random value of at least 32 characters; anything shorter throws at start-up. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Rotating invalidates existing sessions. |
 | **`MASTER_ENCRYPTION_KEY`** | — (boot fails) | Keys everything encrypted at rest (OAuth tokens, stored API keys). Must be random, at least 32 characters. Generate: `openssl rand -hex 32`. Rotating breaks decryption of already-stored tokens — re-link integrations after rotation. |
+| **`BROWSER_WS_PATH`** | — (compose refuses to start) | Private path of the headless-browser sidecar (`ws://browser:9222/<path>`). The sidecar has no other authentication, so treat it as a secret: `openssl rand -hex 24`. `selfhost.sh` generates it, also for an existing `.env`. |
 | **`WEBPAGE_PREVIEW_TOKEN_SECRET`** | auto-generated in dev only | HMAC key for the short-lived (4h) preview-iframe bearer tokens. In production you **must** set it explicitly. |
 
 ## Database
@@ -42,7 +43,7 @@ Postgres instance.
 |----------|---------|---------|
 | `SERVER_PORT` | `3001` | HTTP port the server listens on (`PORT` is honoured as a fallback). |
 | `SERVER_BIND_HOST` | `127.0.0.1` | Interface that publishes `SERVER_PORT`. Loopback on purpose: the API is meant to be reached through the agent-hub nginx, where the rate limits and security headers live. Set to `0.0.0.0` only when something off-machine must talk to the API port itself. |
-| `TRUST_PROXY_HOPS` | `1` | How many proxies sit in front of the server. Rate limiting and login throttling key on the client IP; behind two proxies (e.g. CDN + nginx) set this to `2` or every visitor shares one bucket. |
+| `TRUST_PROXY_HOPS` | `1` | How many proxies sit in front of the server (a whole number; `0` means none). Rate limiting and login throttling key on the client IP; behind two proxies (e.g. CDN + nginx) set this to `2` or every visitor shares one bucket. A value that is not a number refuses to boot. |
 | `PUBLIC_BASE_URL` | (none) | Public base URL of the API (`https://api.example.com`). Used for outgoing webhooks and callback URLs — and it is the switch that decides whether MS-Graph subscriptions get provisioned at all. |
 | `SERVER_PUBLIC_HOST` / `SERVER_PROTOCOL` | `localhost:3001` / `http` | How the API is addressed externally. |
 | `CLIENT_PUBLIC_HOST` / `CLIENT_PROTOCOL` | `localhost:5176` / `http` | Where the SPA lives; drives CORS and OAuth redirect URLs. |
@@ -66,6 +67,72 @@ Postgres instance.
 |----------|---------|---------|
 | `DEPLOYMENT_MODE` | `cloud` | `cloud` (Bee Flow SaaS — Stripe subscriptions, consumer accounts) or `self-hosted` (customer-run — licence keys, no billing, Community tier by default, organisation domain allow-lists). These are the only two valid values; the retired `private-cloud` is treated as `self-hosted`. |
 
+## Download size limits
+
+Each limit is in bytes, has a generous default, and `0` means no limit. They keep one huge file or page from filling the server's memory; raise or remove them on a large server.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `TOOL_FILE_MAX_BYTES` | `104857600` (100 MB) | Largest file the Nextcloud, Nextcloud Mail and Gmail tools read into memory. A bigger file gets a clear error naming this variable. |
+| `KB_WEB_PAGE_MAX_BYTES` | `10485760` (10 MB) | Largest web page a knowledge-base source reads. A bigger page is refused, never indexed in part. |
+| `KB_SITEMAP_MAX_BYTES` | `52428800` (50 MB) | Largest sitemap a crawl reads (the sitemap specification's own maximum). A bigger one is skipped; the entry page is still indexed. |
+| `ATTACHMENT_MAX_BYTES` | `26214400` (25 MB) | Largest single attachment the Email Sender component adds, a file or a downloaded http(s) URL. Files come only from `ATTACHMENTS_DIR` (created when missing; default `beeflow-attachments` in the temp directory). |
+
+## Inbound and integration limits
+
+Optional; empty means the default.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `WEBHOOK_UNTIMED_NONCE_RETENTION_DAYS` | `0` (keep) | Days the nonce of a signed webhook delivery without a timestamp is kept for replay protection. `0` keeps it for good, so that table only grows; ordinary nonces are swept after 24 hours either way. |
+| `FIREBIRD_ALLOW_PRIVATE_HOSTS` | off | `1` allows a private or loopback Firebird host on `DEPLOYMENT_MODE=cloud`. Self-hosted allows them already. Link-local and cloud-metadata addresses are always refused. |
+| `FIREBIRD_ALLOWED_HOSTS` | empty (any) | Comma-separated host names a Firebird connection may use. |
+| `OFFICE_PACKAGE_MAX_ENTRIES` | `10000` | Files inside one office package (.docx) before a parser opens it. `0` = unlimited. |
+| `OFFICE_PACKAGE_MAX_INFLATED_BYTES` | `268435456` (256 MB) | All parts of one office package together, unpacked. `0` = unlimited. |
+| `OFFICE_PACKAGE_MAX_PART_BYTES` | `67108864` (64 MB) | One part of an office package, unpacked. `0` = unlimited. |
+| `LEGACY_MCP_TOKEN_MAX_AGE_DAYS` | `365` | MCP access tokens that carry no expiry of their own stop working this many days after they were created. `0` = no limit. |
+
+## Datatable storage limits
+
+The storage envelope of datatables, per organisation (or per account, for personal tables). Each is an integer, has a generous default, and `0` means no limit. They keep one organisation from growing the shared database without bound; raise or remove them on a large server. A person who reaches one sees which limit it is and what to do: delete what they no longer need, or ask you to raise it.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `DATATABLE_MAX_TABLES_PER_SCOPE` | `200` | Tables people make: in Studio → Datatables, through an automation, an app, a form's answers or a linked Nextcloud table or spreadsheet. `0` = unlimited. |
+| `DATATABLE_MAX_SHEET_TABLES_PER_SCOPE` | `2000` | Spreadsheet tabs in Documents. Each tab of a spreadsheet (one started in Documents, or a workbook opened in chat) keeps its cells in a table of its own; those count here, not on the table cap above. `0` = unlimited. |
+| `DATATABLE_MAX_ROWS_PER_TABLE` | `100000` | Rows in one table. `0` = unlimited. |
+| `DATATABLE_MAX_ROWS_PER_SCOPE` | `500000` | Rows across all tables, spreadsheet tabs included. `0` = unlimited. |
+| `DATATABLE_MAX_MB_PER_SCOPE` | `256` | On-disk storage of all tables, spreadsheet tabs included, in MB. Once reached, no new rows, tables or spreadsheet tabs are added until something is deleted. `0` = unlimited. |
+
+The hourly datatable sweep (switched off with `DATATABLE_RETENTION_DISABLED`) also removes a spreadsheet tab's table that no document points at any more, a day after it was made: what is left when creating a spreadsheet or tab failed half-way. Tables people make, and the tabs of a deleted (archived) spreadsheet, are never removed by it.
+
+## AI steps and automation concurrency
+
+Limits for automations that call a model. Each is an integer, has a generous default, and `0` means no limit (the exception is `LLM_RATE_LIMIT_RETRIES`, where `0` means no retry). They protect the model provider's account and the server's memory, not the user: raise or remove them on a large installation. See [Reliable AI steps](Reliable-AI-steps) for what they do from the builder's side.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `LLM_PROVIDER_RPM` | `600` | Requests per minute Bee Flow sends to one model connection (one provider URL with one key). A request over the limit waits until room frees up (the allowance refills steadily) instead of failing. `0` = unlimited. |
+| `LLM_PROVIDER_TPM` | `2000000` | Estimated tokens per minute for one model connection, counted from the request size plus the room for the answer and corrected afterwards from the real usage. `0` = unlimited. |
+| `LLM_RATE_LIMIT_RETRIES` | `4` | How many times a request is repeated after the provider answers "too many requests" or "overloaded", waiting as long as the provider asks. `0` = no retry: the first such answer fails the step. |
+| `LLM_RATE_LIMIT_MAX_WAIT_MS` | `60000` | The longest single wait, in milliseconds, for a slot or a retry. A larger wait asked by the provider is cut to this. `0` = no cap. |
+| `AUTOMATION_FOREACH_MAX_CONCURRENCY` | `4` | The most items an AI step without tools, or a data extraction step, runs at once when its "Run per item" list sets a concurrency. A step asking for more is held to this number. `0` = no cap beyond the number of items. |
+| `AUTOMATION_AI_ENUM_MAX_VALUES` | `500` | The longest list of allowed values that one "Allowed values from a list" setting shows to the model. A longer list is not shown to the model at all (the server log says so); the answer is still checked against the whole list. `0` = unlimited. |
+| `AUTOMATION_AI_CHECK_MAX_ERRORS` | `100` | The most problems collected while checking one AI answer. `0` = unlimited. |
+| `AUTOMATION_AI_REPAIR_MAX_ERRORS` | `25` | The most failing places quoted back to the model in the single repair round. `0` = unlimited. |
+
+## Per-user spend budgets
+
+Requests per minute one signed-in user may make on the routes that spend money or minutes on every call. Each is an integer with a generous default, counted fleet-wide when Redis is there, and `0` means no limit. A user over the budget gets a `429` with `Retry-After`.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `DIRECT_CHAT_RPM` | `60` | Chat turns (each a model call). |
+| `IMAGE_GEN_RPM` | `30` | Images generated from the chat. |
+| `TRANSCRIPTION_UPLOAD_RPM` | `20` | Audio uploads for transcription. Checked before the file is read. |
+| `NOTEBOOK_AI_RPM` | `30` | Notebook generations (summary, quiz, ai-fill). |
+| `TEMPLATE_AI_RPM` | `20` | Template uploads, each of which starts the AI pipeline (context, knowledge base, parameters). |
+
 ## Redis
 
 | Variable | Default | Purpose |
@@ -76,10 +143,11 @@ Postgres instance.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `SERVICES_API_KEY` | (none) | Shared secret for calls to the bundled sidecars (guard-service, classify-service). The guard-service enforces it on every request except `/health` once set there — note it has **no** `GUARD_` prefix on that side. |
+| `SERVICES_API_KEY` | (none) | Shared secret for calls to the bundled sidecars (guard-service, classify-service). The guard-service and classify-service require it: they enforce it on every request except `/health` and refuse to start without one (`./selfhost.sh` generates it). Set `SERVICES_ALLOW_OPEN=1` on them only to run open on a trusted network. Note it has **no** `GUARD_` prefix on that side. |
 | `PII_SERVICE_URL` | (none — opt-in) | Guard-service base URL, e.g. `http://guard-service:8100`. Unset means PII detection is disabled entirely. |
 | `PII_SERVICE_API_KEY` | falls back to `SERVICES_API_KEY` | Sent as `X-API-Key` to the guard; must match the guard's own `SERVICES_API_KEY`. |
 | `GUARD_SERVICE_URL` | (none — opt-in) | Sidecar health probe for `/api/guard/health`; returns `not-configured` when unset. |
+| `GUARD_MAX_BODY_BYTES` | `33554432` (32 MiB) | On the guard-service: the largest request body it reads, checked before the JSON is parsed (a `413` above it). Sized above `GUARD_PII_HARD_MAX_CHARS` with room for JSON escaping. `0` = no bound. |
 
 ## Observability
 
@@ -109,6 +177,29 @@ The container image, `ghcr.io/bee-flow/webpage-runner`, is **built outside this 
 | `WEBPAGE_RUNNER_REGISTRY_IMAGE` | `ghcr.io/bee-flow/webpage-runner:latest` | Image the server pulls when `WEBPAGE_RUNNER_IMAGE` is unset and no local `beeflow-webpage-runner:local` image exists. |
 
 If the image can neither be found nor pulled (for example on an air-gapped host), the preview does not start: the API answers `503 full_tier_unavailable` and the server log says `webpage-runner image unavailable. Set WEBPAGE_RUNNER_IMAGE.` Pull or load the image on the host first, then set `WEBPAGE_RUNNER_IMAGE`.
+
+## In-process CPU models
+
+Three models run inside the server process when nothing else is configured for
+their task: the `bge-reranker-base` cross-encoder (KB search and web search
+reranking), the `multilingual-e5-small` embedder and `whisper-base`
+(transcription). Loading one builds an ONNX session on the main thread, which
+blocks the server for seconds on a small host, so the server warms them
+`CPU_PIPELINES_PREWARM_DELAY_MS` (default 30000) after boot, one at a time,
+and only a model that the current configuration routes to **and** that served
+a request in the last `CPU_PIPELINES_PREWARM_DAYS` days (default 30). A model
+that is not warmed loads on its first request, at the cost of one slow call.
+
+| Variable | Values | Effect |
+|---|---|---|
+| `CPU_PIPELINES_PREWARM` | `auto` (default), `all`, `false` | `all` warms every model the configuration routes to, used or not; `false` warms none |
+| `CPU_PIPELINES_PREWARM_DELAY_MS` | ms | wait after boot before the first warmup |
+| `CPU_PIPELINES_PREWARM_DAYS` | days | how recent a model's last request must be |
+| `LOCAL_WHISPER_PREWARM` | `false` | never warm Whisper, whatever the setting above |
+
+An install with Azure (or any provider) embeddings, a Cohere reranker or
+`cpu_reranker_enabled = false` in the admin never loads the matching CPU model
+at boot; an install that never transcribes never loads Whisper.
 
 ## Everything else
 

@@ -21,6 +21,15 @@ Pulls prebuilt **public** images from `ghcr.io/bee-flow` — no registry login, 
    It checks Docker, generates fresh secrets into `.env`, pulls the images, starts the **core** stack,
    waits for the server to report healthy, and prints your URL and the generated `admin` password.
 
+   > [!NOTE]
+   > **Writing `.env` by hand**
+   >
+   > `BROWSER_WS_PATH` is required: the compose file refuses every command without it
+   > (`openssl rand -hex 24`). `selfhost.sh` adds it to an existing `.env` that lacks it, on install,
+   > `--upgrade`, `--stop`, `--down` and `--logs`. `INIT_ADMIN_PASSWORD` must pass the administrator
+   > password policy: a short, common or template value (`CHANGE_ME`) stops the server at first boot
+   > with a log line, and the first-run setup page stays closed while the variable is set.
+
 3. Open **http://localhost:5176**, sign in as `admin` with the printed password, and change it.
 
 Add optional sidecars by passing profiles:
@@ -101,6 +110,12 @@ You do **not** need to set any Nextcloud env vars on the server. Instead, point 
    > reachable from another machine. Use the frontend URL (`http://<host>:5176`, or whatever you put
    > in front of it) — nginx proxies `/auth` and `/api` to the backend. If you specifically need the
    > API port exposed, set `SERVER_BIND_HOST=0.0.0.0` in `.env` and restart the stack.
+   > [!CAUTION]
+   > **Embedded sign-in needs HTTPS on Nextcloud**
+   >
+   > Signing in to Bee Flow from inside Nextcloud uses the browser's Web Crypto API, which browsers
+   > only offer on secure (HTTPS) pages. On a Nextcloud served over plain HTTP the embedded sign-in
+   > fails; put Nextcloud behind TLS.
 4. Within ~60 s the connector re-bootstraps against your server (it provisions an organisation and a
    tenant key automatically). Nextcloud users can now open Bee Flow and sign in.
 
@@ -224,6 +239,24 @@ cat beeflow_core-YYYY-MM-DD.dump | docker exec -i beeflow-postgres \
 
 The `beeflow-data` volume holds short-lived state only — losing it is recoverable from Postgres on restart.
 
+## Encryption at rest
+
+What the application seals itself, and what it leaves to the storage layer:
+
+- **Chat content.** Messages are encrypted per user with a data key that only that
+  user's password, PIN or recovery key can unwrap (AES-256-GCM, Argon2id). The
+  server keeps no key material that can read them, so a database dump on its own
+  cannot either.
+- **Secrets the server uses itself.** OAuth tokens, stored API keys and organisation
+  vault entries are encrypted with `MASTER_ENCRYPTION_KEY`.
+- **Files are stored as received.** Uploads (audio recordings, knowledge-base and
+  notebook sources, attachments) go to the object-storage bucket (`S3_BUCKET`), or to
+  the local storage directory when no bucket is configured, without an application
+  layer of encryption. Give that layer its own: server-side encryption on the bucket,
+  or an encrypted volume under the local directory.
+- **Backups** carry the same split: sealed rows stay sealed in a `pg_dump`, a copy of
+  the files is plain. Encrypt the backup location.
+
 ## Swap Postgres for managed
 
 Bee Flow needs Postgres 15+ with `pgvector` (the bundled image is `pgvector/pgvector:pg15`) if you
@@ -258,10 +291,65 @@ To move to a new release, don't pull a single service — the stack is released 
 unit (set `TAG`, pull, `up -d`, verify). The full procedure, including backups and rollback:
 [Upgrades](Upgrades).
 
+## Memory sizing
+
+Bee Flow sets no memory limit on the server or on PostgreSQL, so a bigger machine simply uses what it has. If you run on a small host, or share it with other workloads, these are the typical figures per service:
+
+| Service | Typical | Peak |
+|---|---|---|
+| Server | 1 to 2 GB | grows with large uploads and long documents |
+| PostgreSQL | 0.3 to 1 GB | grows with cache and concurrent queries |
+| Browser sidecar | up to 1 GB | 1 GB (its limit, `BROWSER_MEMORY_LIMIT`) |
+| PII guard (`guard` profile) | about 2.5 GB | up to 4 GB on very large documents |
+| Classifier (`classify` profile) | 1.7 to 2.2 GB | 3 GB (its limit, `CLASSIFY_MEM`) |
+
+### Recommended setup for a 16 GB host
+
+Put the limits in a `docker-compose.override.yml` next to the compose file:
+
+```yaml
+services:
+  server:
+    mem_limit: 4g
+    environment:
+      NODE_OPTIONS: --max-old-space-size=2560
+  postgres:
+    mem_limit: 1536m
+  guard-service:
+    environment:
+      GUARD_PII_HARD_MAX_CHARS: "300000"
+```
+
+and in `.env`:
+
+```bash
+GUARD_MEM=5g          # memory limit of the PII guard
+MALLOC_ARENA_MAX=2    # fewer glibc memory arenas: less fragmentation in the server, guard and classifier
+```
+
+`SERVER_NODE_OPTIONS` in `.env` is an alternative to the `NODE_OPTIONS` line above. Leaving `SERVER_NODE_OPTIONS` or `MALLOC_ARENA_MAX` empty keeps the default behaviour. **On a bigger server you can leave all of this out.**
+
+### Settings for memory use
+
+Each of these has a generous default, and `0` means unlimited (or off).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DLP_TOKENMAP_IDLE_MS` | `7200000` (2 h) | A conversation's Privacy Shield token map is dropped from memory after this long idle. It is reloaded from the database on next use, nothing is lost. `0` = never drop. |
+| `DLP_TOKENMAP_MAX_CONVERSATIONS` | `2000` | Most conversations whose token map is held in memory; the least recently used go first. `0` = unlimited. |
+| `MEMORY_TELEMETRY_INTERVAL_MS` | `300000` (5 min) | How often the server logs its memory use (rss, heap, external, array buffers, in MB). `0` = off. |
+| `TOOL_FILE_MAX_BYTES` | `104857600` (100 MB) | Largest file a tool reads into memory. `0` = unlimited. |
+| `KB_WEB_PAGE_MAX_BYTES` | `10485760` (10 MB) | Largest web page a knowledge-base source reads. `0` = unlimited. |
+| `KB_SITEMAP_MAX_BYTES` | `52428800` (50 MB) | Largest sitemap a crawl reads. `0` = unlimited. |
+
+The download limits are also listed under [Environment variables](Environment-variables#download-size-limits).
+
 ## Production hardening checklist
 
 - [ ] `SESSION_SECRET` and `MASTER_ENCRYPTION_KEY` set to fresh random values (`selfhost.sh` does this)
 - [ ] First admin password (`INIT_ADMIN_PASSWORD`) changed after first login
+- [ ] `BROWSER_WS_PATH` set to a random value (`selfhost.sh` does this)
+- [ ] Nextcloud served over HTTPS, so the embedded sign-in works
 - [ ] `DB_PASSWORD` / `RUSTFS_SECRET_KEY` set; Postgres and object storage not exposed publicly
 - [ ] HTTPS in front of the stack (`COOKIE_SECURE=true` once behind TLS)
 - [ ] `LICENSE_PUBLIC_KEY` set if you activate production licence keys

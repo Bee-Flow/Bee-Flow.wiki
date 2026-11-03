@@ -26,13 +26,14 @@ Bee Flow is an alternative to ChatGPT Teams and Microsoft Copilot for organisati
 - [Getting started](Getting-started) (7 pages)
 - [Nextcloud connector](Nextcloud-connector) (6 pages)
 - [Self-hosting](Self-hosting) (8 pages)
-- [Features](Features) (7 pages)
-- [Studio](Studio) (17 pages)
-- [Integrations](Integrations) (27 pages)
+- [Features](Features) (8 pages)
+- [Studio](Studio) (20 pages)
+- [Integrations](Integrations) (28 pages)
 - [Admin](Admin) (10 pages)
 - [Licensing](Licensing) (4 pages)
-- [API](API) (4 pages)
+- [API](API) (39 pages)
 - **Reference**: [Architecture](Reference-Architecture), [Telemetry](Telemetry), [Glossary](Glossary)
+- **Contributing**: [Architecture decision records](Architecture-decision-records), [Editing this site](Editing-this-site), [0001: The server stays JavaScript, typed with JSDoc](0001-The-server-stays-JavaScript-typed-with-JSDoc), [0002: Quality is kept by ratchets](0002-Quality-is-kept-by-ratchets), [0003: One adapter per provider, one for all self-hosted runtimes](0003-One-adapter-per-provider-one-for-all-self-hosted-runtimes), [0004: Two context-management mechanisms, lossless by default](0004-Two-context-management-mechanisms-lossless-by-default), [0005: Generated copies, never hand copies](0005-Generated-copies-never-hand-copies), [0006: The desktop client loads the SPA from the server](0006-The-desktop-client-loads-the-SPA-from-the-server), [0007: Personal data leaves Bee Flow by e-mail only](0007-Personal-data-leaves-Bee-Flow-by-e-mail-only), [0008: Licence keys are verified here and issued elsewhere](0008-Licence-keys-are-verified-here-and-issued-elsewhere), [0009: One built-in platform-operator account, by fixed id](0009-One-built-in-platform-operator-account-by-fixed-id), [0010: Release notes live on GitHub Releases](0010-Release-notes-live-on-GitHub-Releases), [0011: Tests live next to the source and run one file per process](0011-Tests-live-next-to-the-source-and-run-one-file-per-process), [0012: Every route declares its gate; tenant isolation is tested by matrix](0012-Every-route-declares-its-gate-tenant-isolation-is-tested-by-matrix), [0013: The documentation is published to the GitHub wiki](0013-The-documentation-is-published-to-the-GitHub-wiki)
 - [Architecture at a glance](Architecture-at-a-glance)
 
 ## Get help

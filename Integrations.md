@@ -46,6 +46,7 @@ Available via the [Nextcloud connector](Nextcloud-connector). The 11 integration
 | Integration | What it does |
 |-------------|--------------|
 | [vPlan](vPlan) | Read planning, capacity, resources, orders & time tracking (read-only) |
+| [Firebird database](Firebird-database) | Read a Firebird database such as Syntess Atrium with SELECT queries (read-only) |
 
 ### Social / messaging
 

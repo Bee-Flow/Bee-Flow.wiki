@@ -1,0 +1,772 @@
+# `/api/studio-apps`
+
+75 routes, 39 with a request schema. Back to the [endpoint reference](Endpoint-reference).
+
+## `(root)`
+
+### `GET /api/studio-apps`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `POST /api/studio-apps`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `name` | string or null |  |  |
+| `description` | string or null |  |  |
+| `icon` | string or null |  |  |
+| `accentColor` | string or null |  |  |
+| `templateId` | string or null |  |  |
+
+### `GET /api/studio-apps/:id`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `PUT /api/studio-apps/:id`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `name` | string |  | max length 500 |
+| `description` | string or null |  |  |
+| `icon` | string or null |  |  |
+| `accentColor` | string or null |  |  |
+| `category` | string or null |  |  |
+
+### `DELETE /api/studio-apps/:id`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `POST /api/studio-apps/:id/actions/:actionId/run`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `draft` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `formValues` | object or null |  |  |
+| `wait` | boolean |  |  |
+
+### `POST /api/studio-apps/:id/actions/:actionId/step`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `draft` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `stepIndex` | integer | yes | min 0; max 9007199254740991 |
+| `formValues` | object or null |  |  |
+| `vars` | object or null |  |  |
+| `item` | any |  |  |
+| `index` | integer or null |  |  |
+| `value` | any |  |  |
+
+### `POST /api/studio-apps/:id/actions/:actionId/step/stream`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `draft` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `stepIndex` | integer or string | yes |  |
+| `formValues` | object or null |  |  |
+| `vars` | object or null |  |  |
+| `item` | any |  |  |
+| `index` | integer |  | min 0; max 9007199254740991 |
+| `value` | any |  |  |
+
+### `GET /api/studio-apps/:id/actions/runs/:runId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `POST /api/studio-apps/:id/ai/chat`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `draft` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `nodeId` | string | yes | max length 200 |
+| `messages` | array of object | yes |  |
+| `messages[].role` | string |  | max length 20 |
+| `messages[].content` | any |  |  |
+
+### `POST /api/studio-apps/:id/check`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `screenId` | string or null |  |  |
+| `asRole` | string or null |  |  |
+
+### `POST /api/studio-apps/:id/data/attachments`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`, `uploadGuardMiddleware`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+
+**Query:** object (no other keys)
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `recordId` | string |  | max length 200 |
+| `fieldKey` | string |  | max length 100 |
+
+### `GET /api/studio-apps/:id/data/attachments/:fileId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+| `fileId` | string | yes | min length 1; max length 200 |
+
+**Query:** object (no other keys)
+
+### `DELETE /api/studio-apps/:id/data/attachments/:fileId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+| `fileId` | string | yes | min length 1; max length 200 |
+
+**Query:** object (no other keys)
+
+### `GET /api/studio-apps/:id/data/attachments/:fileId/preview`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+| `fileId` | string | yes | min length 1; max length 200 |
+
+**Query:** object (no other keys)
+
+### `POST /api/studio-apps/:id/data/attachments/materialize`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+
+**Query:** object (no other keys)
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `attachmentId` | string | yes | min length 1; max length 4096 |
+| `tableId` | string or null |  |  |
+| `recordId` | string or null |  |  |
+| `inline` | boolean |  |  |
+
+### `POST /api/studio-apps/:id/data/batch`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`, `requireJson` · the handler also checks who the caller is
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `reads` | any |  |  |
+
+### `GET /api/studio-apps/:id/data/connectors`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `POST /api/studio-apps/:id/data/connectors/:connectorId/inspect`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `params` | object or null |  |  |
+
+### `POST /api/studio-apps/:id/data/connectors/:connectorId/run`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `params` | object or null |  |  |
+
+### `POST /api/studio-apps/:id/data/connectors/:connectorId/sync`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `POST /api/studio-apps/:id/data/connectors/:connectorId/verify`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `GET /api/studio-apps/:id/data/connectors/sync-status`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `GET /api/studio-apps/:id/data/export`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `POST /api/studio-apps/:id/data/query`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`, `requireJson` · the handler also checks who the caller is
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `refresh` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+
+### `GET /api/studio-apps/:id/data/tables`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+No request schema.
+
+### `GET /api/studio-apps/:id/data/tables/:tableId/records`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `filter` | string |  | max length 20000 |
+| `sort` | string |  | max length 20000 |
+| `cursor` | string |  | max length 500 |
+| `limit` | integer |  | min 1; max 9007199254740991 |
+| `sample` | one of `"0"`, `"1"` |  |  |
+
+### `POST /api/studio-apps/:id/data/tables/:tableId/records`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`, `requireJson` · the handler also checks who the caller is
+
+No request schema.
+
+### `GET /api/studio-apps/:id/data/tables/:tableId/records/:recordId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+No request schema.
+
+### `PATCH /api/studio-apps/:id/data/tables/:tableId/records/:recordId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`, `requireJson` · the handler also checks who the caller is
+
+No request schema.
+
+### `DELETE /api/studio-apps/:id/data/tables/:tableId/records/:recordId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+No request schema.
+
+### `GET /api/studio-apps/:id/datasets`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `POST /api/studio-apps/:id/datasets`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`, `requireJson` · the handler also checks who the caller is
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `name` | string |  | max length 200 |
+| `tableId` | string or null |  |  |
+| `source` | object |  |  |
+| `descriptor` | object |  |  |
+| `cacheTtlSeconds` | integer |  | min 0; max 9007199254740991 |
+
+### `PUT /api/studio-apps/:id/datasets/:datasetId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`, `requireJson` · the handler also checks who the caller is
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `name` | string |  | max length 200 |
+| `tableId` | string or null |  |  |
+| `source` | object |  |  |
+| `descriptor` | object |  |  |
+| `cacheTtlSeconds` | integer |  | min 0; max 9007199254740991 |
+
+### `DELETE /api/studio-apps/:id/datasets/:datasetId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `PUT /api/studio-apps/:id/definition`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `definition` | object | yes |  |
+| `baseVersion` | integer | yes | min 0; max 9007199254740991 |
+
+### `GET /api/studio-apps/:id/documents`
+
+**Access:** Capability `app_studio` · middleware `trainingGate`
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `node` | string | yes | pattern `^[A-Za-z0-9_-]{1,100}$` |
+| `draft` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+| `q` | string |  | max length 100 |
+
+### `GET /api/studio-apps/:id/documents/:docId`
+
+**Access:** Capability `app_studio` · middleware `trainingGate`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes |  |
+| `docId` | string | yes | pattern `^[A-Za-z0-9_-]{1,100}$` |
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `node` | string | yes | pattern `^[A-Za-z0-9_-]{1,100}$` |
+| `draft` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+| `version` | string |  | pattern `^[A-Za-z0-9_-]{1,100}$` |
+
+### `GET /api/studio-apps/:id/documents/:docId/versions`
+
+**Access:** Capability `app_studio` · middleware `trainingGate`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes |  |
+| `docId` | string | yes | pattern `^[A-Za-z0-9_-]{1,100}$` |
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `node` | string | yes | pattern `^[A-Za-z0-9_-]{1,100}$` |
+| `draft` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+
+### `POST /api/studio-apps/:id/documents/compare`
+
+**Access:** Capability `app_studio` · middleware `trainingGate`
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `draft` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `node` | string | yes | pattern `^[A-Za-z0-9_-]{1,100}$` |
+| `left` | object | yes | no other keys |
+| `left.documentId` | string | yes | pattern `^[A-Za-z0-9_-]{1,100}$` |
+| `left.versionId` | string or null |  |  |
+| `right` | object | yes | no other keys |
+| `right.documentId` | string | yes | pattern `^[A-Za-z0-9_-]{1,100}$` |
+| `right.versionId` | string or null |  |  |
+
+### `GET /api/studio-apps/:id/large-datasets`
+
+**Access:** Signed-in user · Licence feature `large_datasets` · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+
+**Query:** object (no other keys)
+
+### `POST /api/studio-apps/:id/large-datasets`
+
+**Access:** Signed-in user · Licence feature `large_datasets` · Capability `app_studio` · middleware `trainingGate`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+
+**Query:** object (no other keys)
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `name` | string | yes | min length 1; max length 255 |
+| `bytes` | integer | yes | max 9007199254740991; > 0 |
+| `kind` | one of `"vcf"` |  |  |
+
+### `GET /api/studio-apps/:id/large-datasets/:datasetId`
+
+**Access:** Signed-in user · Licence feature `large_datasets` · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+| `datasetId` | string (uuid) | yes | pattern `^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F...` |
+
+**Query:** object (no other keys)
+
+### `DELETE /api/studio-apps/:id/large-datasets/:datasetId`
+
+**Access:** Signed-in user · Licence feature `large_datasets` · Capability `app_studio` · middleware `trainingGate`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+| `datasetId` | string (uuid) | yes | pattern `^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F...` |
+
+**Query:** object (no other keys)
+
+### `POST /api/studio-apps/:id/large-datasets/:datasetId/complete`
+
+**Access:** Signed-in user · Licence feature `large_datasets` · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+| `datasetId` | string (uuid) | yes | pattern `^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F...` |
+
+**Query:** object (no other keys)
+
+**Body:** object (no other keys)
+
+### `PUT /api/studio-apps/:id/large-datasets/:datasetId/parts/:n`
+
+**Access:** Signed-in user · Licence feature `large_datasets` · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | min length 1; max length 200 |
+| `datasetId` | string (uuid) | yes | pattern `^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F...` |
+| `n` | string | yes | pattern `^\d{1,5}$` |
+
+**Query:** object (no other keys)
+
+### `GET /api/studio-apps/:id/members`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `POST /api/studio-apps/:id/members`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `userId` | string | yes | max length 200 |
+| `roleKey` | string |  | max length 100 |
+
+### `DELETE /api/studio-apps/:id/members/:userId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `PATCH /api/studio-apps/:id/nextcloud-menu`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `enabled` | boolean | yes |  |
+
+### `GET /api/studio-apps/:id/public-pages`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `POST /api/studio-apps/:id/public-pages`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `DELETE /api/studio-apps/:id/public-pages/:token`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `PATCH /api/studio-apps/:id/publish`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `isPublished` | boolean | yes |  |
+| `sharedGroups` | array of string |  |  |
+
+### `GET /api/studio-apps/:id/ref`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `screenId` | string |  | max length 200 |
+| `nodeId` | string |  | max length 200 |
+
+### `GET /api/studio-apps/:id/runtime`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `draft` | one of `"0"`, `"1"` |  |  |
+
+### `POST /api/studio-apps/:id/runtime/connectors/:connectorId/refresh`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `GET /api/studio-apps/:id/runtime/connectors/status`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `GET /api/studio-apps/:id/schema`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `PUT /api/studio-apps/:id/schema`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `model` | object | yes |  |
+| `expectedVersion` | integer or null |  |  |
+
+### `POST /api/studio-apps/:id/template-upgrade`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `GET /api/studio-apps/:id/versions`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `POST /api/studio-apps/:id/versions/:versionId/restore`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+## `builder`
+
+### `GET /api/studio-apps/builder/session/:appId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+**Query:** object (no other keys)
+
+### `POST /api/studio-apps/builder/stream`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+No request schema.
+
+## `catalog`
+
+### `GET /api/studio-apps/catalog`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+## `import`
+
+### `POST /api/studio-apps/import`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+## `mine`
+
+### `GET /api/studio-apps/mine`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+## `templates`
+
+### `GET /api/studio-apps/templates`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+### `GET /api/studio-apps/templates/:templateId`
+
+**Access:** Signed-in user · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+No request schema.
+
+### `DELETE /api/studio-apps/templates/:templateId`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate` · the handler also checks who the caller is
+
+No request schema.
+
+### `GET /api/studio-apps/templates/:templateId/export`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `download` | one of `"0"`, `"1"` |  |  |
+
+### `POST /api/studio-apps/templates/import`
+
+**Access:** Signed-in user · Permission `manage_apps` · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+## `usage`
+
+### `GET /api/studio-apps/usage`
+
+**Access:** Signed-in user · Admin of their own organisation · Capability `app_studio` · middleware `trainingGate`
+
+No request schema.
+
+## `usage-counts`
+
+### `GET /api/studio-apps/usage-counts`
+
+**Access:** Signed-in user · Capability `app_studio` · the handler also checks who the caller is
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `window` | string |  |  |

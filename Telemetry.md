@@ -292,5 +292,5 @@ to a user prompt or a tool call.
 What this page covers is the data the software records while it runs. Bee Flow
 also occasionally asks people to take part in a usability session, which is a
 different collection under a different basis: see
-[User research](https://docs.beeflow.ai/reference/user-research) for what a session records, who may be
+[User research](https://github.com/Bee-Flow/Bee-Flow/blob/main/docs/docs/reference/user-research.md) for what a session records, who may be
 asked, how long anything is kept and how to withdraw.

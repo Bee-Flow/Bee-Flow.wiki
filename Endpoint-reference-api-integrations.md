@@ -1,0 +1,555 @@
+# `/api/integrations`
+
+54 routes, 26 with a request schema. Back to the [endpoint reference](Endpoint-reference).
+
+## `calendar`
+
+### `POST /api/integrations/calendar/execute`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`, `requireOAuthSession`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `action` | one of `"create"`, `"update"`, `"delete"` | yes |  |
+| `_provider` | one of `"google"`, `"microsoft"` |  |  |
+| `eventId` | string or null |  |  |
+| `title` | string or null |  |  |
+| `startTime` | string or null |  |  |
+| `endTime` | string or null |  |  |
+| `timeZone` | string or null |  |  |
+| `description` | string or null |  |  |
+| `location` | string or null |  |  |
+| `attendees` | string or null |  |  |
+| `allDay` | boolean or null |  |  |
+| `addGoogleMeet` | boolean or null |  |  |
+| `isOnlineMeeting` | boolean or null |  |  |
+
+## `connections`
+
+### `GET /api/integrations/connections`
+
+**Access:** Signed-in user
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `provider` | string |  |  |
+| `includeShared` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+
+### `POST /api/integrations/connections`
+
+**Access:** Signed-in user
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `provider` | string | yes | pattern `^[a-z0-9][a-z0-9_:-]{0,63}$` |
+| `label` | string |  |  |
+| `kind` | one of `"oauth"`, `"api_key"`, `"basic"`, `"mcp"`, `"bearer"`, `"oauth2_cc"` |  |  |
+| `secret` | object or null |  |  |
+| `secretMeta` | object or null |  |  |
+| `makeDefault` | boolean |  |  |
+
+### `PATCH /api/integrations/connections/:id`
+
+**Access:** Signed-in user
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `label` | string |  |  |
+| `makeDefault` | boolean |  |  |
+| `secret` | object or null |  |  |
+| `secretMeta` | object or null |  |  |
+
+### `DELETE /api/integrations/connections/:id`
+
+**Access:** Signed-in user
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `force` | one of `"0"`, `"1"`, `"true"`, `"false"` |  |  |
+
+### `POST /api/integrations/connections/:id/grants`
+
+**Access:** Signed-in user
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `granteeType` | one of `"user"`, `"group"`, `"org"` | yes |  |
+| `granteeId` | string or null |  |  |
+| `granteeEmail` | string or null |  |  |
+| `resourceType` | one of `"agent"`, `"webpage"`, `"skill"`, `"automation"`, `"studio_app"` or null |  |  |
+| `resourceId` | string or null |  |  |
+| `expiresAt` | string or null |  |  |
+
+### `GET /api/integrations/connections/grants`
+
+**Access:** Signed-in user
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `mine` | one of `"outgoing"`, `"incoming"` |  |  |
+| `resourceType` | one of `"agent"`, `"webpage"`, `"skill"`, `"automation"`, `"studio_app"` |  |  |
+| `resourceId` | string |  |  |
+| `connectionId` | string |  |  |
+
+### `DELETE /api/integrations/connections/grants/:grantId`
+
+**Access:** Signed-in user · the handler also checks who the caller is
+
+No request schema.
+
+### `GET /api/integrations/connections/required`
+
+**Access:** Signed-in user
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `providers` | string |  |  |
+| `resourceType` | one of `"agent"`, `"webpage"`, `"skill"`, `"automation"`, `"studio_app"` or null |  |  |
+| `resourceId` | string or null |  |  |
+
+## `contacts`
+
+### `POST /api/integrations/contacts/execute`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`, `requireOAuthSession`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `action` | one of `"create"`, `"update"` | yes |  |
+| `_provider` | one of `"google"`, `"microsoft"` |  |  |
+| `resourceName` | string or null |  |  |
+| `firstName` | string or null |  |  |
+| `lastName` | string or null |  |  |
+| `email` | string or null |  |  |
+| `company` | string or null |  |  |
+| `notes` | string or null |  |  |
+| `contactId` | string or null |  |  |
+| `givenName` | string or null |  |  |
+| `surname` | string or null |  |  |
+| `emailAddress` | string or null |  |  |
+| `companyName` | string or null |  |  |
+| `phone` | string or null |  |  |
+| `jobTitle` | string or null |  |  |
+
+## `gamma`
+
+### `GET /api/integrations/gamma/generations/:generationId`
+
+**Access:** Signed-in user
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `generationId` | string | yes | pattern `^[A-Za-z0-9_-]{1,128}$` |
+
+## `gdrive`
+
+### `GET /api/integrations/gdrive/export/:fileId`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `fileId` | string | yes | pattern `^[A-Za-z0-9_-]{1,128}$` |
+
+### `GET /api/integrations/gdrive/files`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `query` | string |  |  |
+| `pageToken` | string |  |  |
+| `pageSize` | integer |  | min 1; max 9007199254740991 |
+
+### `GET /api/integrations/gdrive/status`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`
+
+No request schema.
+
+## `github-sync`
+
+### `POST /api/integrations/github-sync/configure`
+
+**Access:** Permission `manage_agents`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `repoOwner` | string | yes | pattern `^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$` |
+| `repoName` | string | yes | pattern `^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$` |
+| `branch` | string |  | pattern `^(?![./])[^\s~^:?*[\\]{1,255}$` |
+| `autoSync` | boolean |  |  |
+
+### `DELETE /api/integrations/github-sync/configure`
+
+**Access:** Permission `manage_agents`
+
+No request schema.
+
+### `GET /api/integrations/github-sync/details`
+
+**Access:** Permission `manage_agents`
+
+No request schema.
+
+### `POST /api/integrations/github-sync/push`
+
+**Access:** Permission `manage_agents`
+
+No request schema.
+
+### `POST /api/integrations/github-sync/push-pending`
+
+**Access:** Permission `manage_agents`
+
+No request schema.
+
+### `GET /api/integrations/github-sync/status`
+
+**Access:** Permission `manage_agents`
+
+No request schema.
+
+## `github`
+
+### `POST /api/integrations/github/connect`
+
+**Access:** middleware `requireSessionUser`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `token` | string | yes | min length 1 |
+
+### `POST /api/integrations/github/disconnect`
+
+**Access:** no gate in the middleware chain: the handler decides (it checks the session itself, or the route is public)
+
+No request schema.
+
+### `GET /api/integrations/github/status`
+
+**Access:** no gate in the middleware chain: the handler decides (it checks the session itself, or the route is public)
+
+No request schema.
+
+## `gmail`
+
+### `POST /api/integrations/gmail/draft`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `to` | string | yes | min length 1 |
+| `subject` | string | yes | min length 1 |
+| `body` | string | yes | min length 1 |
+| `cc` | string or null |  |  |
+| `bcc` | string or null |  |  |
+| `threadId` | string or null |  |  |
+| `inReplyTo` | string or null |  |  |
+| `references` | string or null |  |  |
+| `replyToMessageId` | string or null |  |  |
+
+### `GET /api/integrations/gmail/messages`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `query` | string |  |  |
+| `pageToken` | string |  |  |
+| `pageSize` | integer |  | min 1; max 9007199254740991 |
+| `label` | string |  | min length 1 |
+
+### `GET /api/integrations/gmail/messages/:messageId`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `messageId` | string | yes | pattern `^[A-Za-z0-9_-]{1,128}$` |
+
+### `POST /api/integrations/gmail/send`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `to` | string | yes | min length 1 |
+| `subject` | string | yes | min length 1 |
+| `body` | string | yes | min length 1 |
+| `cc` | string or null |  |  |
+| `bcc` | string or null |  |  |
+| `threadId` | string or null |  |  |
+| `inReplyTo` | string or null |  |  |
+| `references` | string or null |  |  |
+| `replyToMessageId` | string or null |  |  |
+
+### `GET /api/integrations/gmail/status`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`
+
+No request schema.
+
+## `google`
+
+### `GET /api/integrations/google/auth-url`
+
+**Access:** Signed-in user
+
+No request schema.
+
+### `GET /api/integrations/google/callback`
+
+**Access:** no gate in the middleware chain: the handler decides (it checks the session itself, or the route is public)
+
+No request schema.
+
+### `POST /api/integrations/google/disconnect`
+
+**Access:** Signed-in user
+
+No request schema.
+
+### `GET /api/integrations/google/status`
+
+**Access:** Signed-in user
+
+No request schema.
+
+## `keep`
+
+### `POST /api/integrations/keep/execute`
+
+**Access:** Signed-in user · middleware `googleSessionHydration`, `requireOAuthSession`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `action` | one of `"create"`, `"delete"` | yes |  |
+| `type` | one of `"text"`, `"list"` |  |  |
+| `title` | string or null |  |  |
+| `content` | string or null |  |  |
+| `listItems` | array of object or null |  |  |
+| `noteId` | string or null |  |  |
+
+## `linkedin`
+
+### `GET /api/integrations/linkedin/auth-url`
+
+**Access:** no gate in the middleware chain: the handler decides (it checks the session itself, or the route is public)
+
+No request schema.
+
+### `GET /api/integrations/linkedin/callback`
+
+**Access:** no gate in the middleware chain: the handler decides (it checks the session itself, or the route is public)
+
+No request schema.
+
+### `POST /api/integrations/linkedin/disconnect`
+
+**Access:** no gate in the middleware chain: the handler decides (it checks the session itself, or the route is public)
+
+No request schema.
+
+### `POST /api/integrations/linkedin/post`
+
+**Access:** middleware `requireSessionUser`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `text` | string | yes | min length 1 |
+
+### `GET /api/integrations/linkedin/status`
+
+**Access:** no gate in the middleware chain: the handler decides (it checks the session itself, or the route is public)
+
+No request schema.
+
+## `microsoft`
+
+### `GET /api/integrations/microsoft/auth-url`
+
+**Access:** Signed-in user
+
+No request schema.
+
+### `GET /api/integrations/microsoft/callback`
+
+**Access:** no gate in the middleware chain: the handler decides (it checks the session itself, or the route is public)
+
+No request schema.
+
+### `POST /api/integrations/microsoft/disconnect`
+
+**Access:** Signed-in user
+
+No request schema.
+
+### `GET /api/integrations/microsoft/status`
+
+**Access:** Signed-in user
+
+No request schema.
+
+## `onedrive`
+
+### `GET /api/integrations/onedrive/export/:fileId`
+
+**Access:** Signed-in user · middleware `microsoftSessionHydration` · the handler also checks who the caller is
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `fileId` | string | yes | pattern `^[A-Za-z0-9_!=.-]{1,512}$` |
+
+### `GET /api/integrations/onedrive/files`
+
+**Access:** Signed-in user · middleware `microsoftSessionHydration` · the handler also checks who the caller is
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `folderId` | string |  | pattern `^[A-Za-z0-9_!=.-]{1,512}$` |
+| `search` | string |  |  |
+| `top` | integer |  | min 1; max 9007199254740991 |
+
+### `GET /api/integrations/onedrive/status`
+
+**Access:** Signed-in user · middleware `microsoftSessionHydration` · the handler also checks who the caller is
+
+No request schema.
+
+## `outlook`
+
+### `POST /api/integrations/outlook/draft`
+
+**Access:** Signed-in user · middleware `microsoftSessionHydration`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `to` | string | yes | min length 1 |
+| `subject` | string | yes | min length 1 |
+| `body` | string | yes | min length 1 |
+| `cc` | string or null |  |  |
+| `bcc` | string or null |  |  |
+| `replyToMessageId` | string or null |  |  |
+| `conversationId` | string or null |  |  |
+| `_provider` | one of `"microsoft"` |  |  |
+| `mailbox` | string or null |  |  |
+
+### `GET /api/integrations/outlook/messages`
+
+**Access:** Signed-in user · middleware `microsoftSessionHydration`
+
+**Query**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `search` | string |  |  |
+| `top` | integer |  | min 1; max 9007199254740991 |
+| `folder` | string |  | pattern `^[A-Za-z0-9_=-]{1,512}$` |
+
+### `GET /api/integrations/outlook/messages/:id`
+
+**Access:** Signed-in user · middleware `microsoftSessionHydration`
+
+**Path parameters**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `id` | string | yes | pattern `^[A-Za-z0-9_=-]{1,512}$` |
+
+### `POST /api/integrations/outlook/send`
+
+**Access:** Signed-in user · middleware `microsoftSessionHydration`
+
+**Body**
+
+| Field | Type | Required | Notes |
+|-------|------|:--------:|-------|
+| `to` | string | yes | min length 1 |
+| `subject` | string | yes | min length 1 |
+| `body` | string | yes | min length 1 |
+| `cc` | string or null |  |  |
+| `bcc` | string or null |  |  |
+| `replyToMessageId` | string or null |  |  |
+| `conversationId` | string or null |  |  |
+| `_provider` | one of `"microsoft"` |  |  |
+| `mailbox` | string or null |  |  |
+
+### `GET /api/integrations/outlook/status`
+
+**Access:** Signed-in user · middleware `microsoftSessionHydration`
+
+No request schema.
+
+## `withings`
+
+### `GET /api/integrations/withings/auth-url`
+
+**Access:** Signed-in user
+
+No request schema.
+
+### `GET /api/integrations/withings/callback`
+
+**Access:** no gate in the middleware chain: the handler decides (it checks the session itself, or the route is public)
+
+No request schema.
+
+### `POST /api/integrations/withings/disconnect`
+
+**Access:** Signed-in user
+
+No request schema.
+
+### `GET /api/integrations/withings/status`
+
+**Access:** Signed-in user
+
+No request schema.

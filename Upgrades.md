@@ -59,6 +59,10 @@ Two rules follow from how releases are cut:
    Uploaded documents and meeting recordings live in object storage (the `rustfs-data` volume),
    not in Postgres — include that volume if you want a complete point-in-time copy.
 
+4. **Check `BROWSER_WS_PATH` in `.env`.** The compose files require it (every `docker compose`
+   command fails without it). `./selfhost.sh --upgrade` adds a random one when it is missing; with
+   plain `docker compose`, add it yourself: `BROWSER_WS_PATH=$(openssl rand -hex 24)`.
+
 ## Upgrade a Docker Compose install
 
 **1. Pick the version** and set it in `.env`:
@@ -119,10 +123,17 @@ PROFILES="core guard" ./selfhost.sh
 
 **3. Migrations run at server start.** The server brings its schema up to date every time it
 starts. Each step is recorded in a `schema_migrations` table once it succeeds, so a later start
-skips it; the steps are idempotent anyway, and a step whose file changed runs again. The first
-start after upgrading to a build that has the ledger runs the whole ladder once more and records
-it. You don't have to do anything for a normal upgrade, but you should verify (next section)
-rather than assume.
+skips it; the steps are idempotent anyway, and a step whose file changed runs again. The tables
+of every feature are recorded there too, one statement at a time: a statement that is new in the
+release runs on your database, and one that only creates a missing table, index or column is not
+sent again once it ran. Statements that change something in place (a default, a type, a check, a
+function) run on every start, so nothing an older version left behind survives. The first start after
+upgrading to a build that has the ledger runs everything once more and records it. You don't have
+to do anything for a normal upgrade, but you should verify (next section) rather than assume.
+
+If a table, column or index was changed by hand and you want the server to apply its full schema
+again, run `docker exec beeflow-server node migrateDb.js --force` (or start once with
+`BEEFLOW_DDL_LEDGER=off`). Both are safe: every step is idempotent.
 
 ## Verify the upgrade
 
@@ -131,7 +142,7 @@ the schema is in place:
 
 ```bash
 curl -s http://127.0.0.1:3001/api/health          # {"status":"ok", ..., "appVersion":"<commit sha>"}
-curl -s http://127.0.0.1:3001/api/health/schema   # {"ok":true,"schemaReady":true,"build":"<commit sha>"}
+curl -s http://127.0.0.1:3001/api/health/schema   # {"ok":true,"schemaReady":true}
 ```
 
 - `appVersion` / `build` is the commit the running server image was built from — compare it with

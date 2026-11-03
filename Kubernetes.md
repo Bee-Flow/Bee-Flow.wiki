@@ -44,7 +44,7 @@ The server is configured entirely through environment variables. Mirror the `ser
   the natural place.
 - **`SESSION_SECRET`**, **`MASTER_ENCRYPTION_KEY`** — required secrets (fresh random values).
 - **`RUSTFS_ENDPOINT`**, **`RUSTFS_ACCESS_KEY`**, **`RUSTFS_SECRET_KEY`** — object storage.
-- `SERVICES_API_KEY` — shared secret between the server and the sidecars.
+- `SERVICES_API_KEY` — shared secret between the server and the sidecars. Required: the guard and classify pods refuse to start without it.
 - `PII_SERVICE_URL` (+ `PII_SERVICE_API_KEY`) — points the server at the guard, if you deploy it.
 - `PORT` — the server's listen port (`3001` in the compose setup).
 
@@ -87,7 +87,7 @@ spec:
 
 Sessions are stored in Postgres, so multiple server replicas work without sticky sessions or
 Redis. The guard needs a generous readiness window (it loads its model before `/ready` goes
-green) — and note it [fails closed](Environment-variables#privacy-shield): chat is blocked while no guard replica
+green) — and note it [fails closed](Environment-variables#service-to-service-sidecars): chat is blocked while no guard replica
 is ready, so run two replicas if a restart must not interrupt service.
 
 ### Token-signing secrets: leave these to the server
@@ -140,7 +140,7 @@ tags:
    new replicas can coexist during the rollout.
 2. Verify with the same two endpoints:
    `GET /api/health` (check `appVersion`) and `GET /api/health/schema` (expect
-   `{"ok":true,"schemaReady":true,"build":"<commit>"}`).
+   `{"ok":true,"schemaReady":true}`).
 3. For positive proof — or if `schemaReady` stays `false` — run the migration runner to
    completion in one pod and check its exit code:
 

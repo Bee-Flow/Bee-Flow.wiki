@@ -42,7 +42,7 @@ The runner ([`server/core/automationRunner.js`](https://github.com/Bee-Flow/Bee-
 | Step type | What it does |
 |-----------|--------------|
 | `integration_action` | Calls a single integration tool directly (no LLM). E.g. `gmail_send`, `nextcloud_deck_create_card`, `sheets_append_rows`. |
-| `ai_step` | Calls an agent or a bare model with the previous step's output as input. Optional structured output (`outputSchema`) so downstream steps can reference `output.fieldName` instead of free-text. |
+| `ai_step` | Calls an agent or a bare model with the previous step's output as input. Optional structured output (`outputSchema`) so downstream steps can reference `output.fieldName` instead of free-text. Can also limit an answer to values from a list, check it after the model replied (allowed values, numbers that must come from a source, alphabet, item counts), retry once and fall back to a safe value or a failure you can route: see [Reliable AI steps](Reliable-AI-steps). |
 | `code` | Runs JavaScript in a sandboxed worker. Useful for a quick transform between steps. |
 | `http_request` | **Call a web service** — a plain HTTP call to any URL, for systems with no ready-made action in the Action list. `url`, `headers` and `body` are templates. Output is `{status, ok, headers, body, truncated, data}`: **`body` is the raw text, `data` is that same body already parsed** when the response is JSON. Bind a list to `data` — `arrayRef` and Repeat for each both require a real array, so `body` (a string) can never satisfy them. `parseResponse` decides when that happens: `auto` (default — parse when the content-type says JSON), `always` (for services that send JSON labelled as text), `never`. A response clipped at the 1 MB cap is never parsed, and a malformed body simply leaves `data` absent rather than failing the run. `blockPrivateTargets` defaults to **on** and blocks localhost, private ranges and cloud-metadata addresses. |
 | `notification` | Sends one or more channels (in-app banner, Talk message, etc.). Title + body accept `{{template}}` placeholders. |
@@ -79,7 +79,7 @@ These run with no LLM call and no integration tool — they exist to shape data 
 | Step type | What it does |
 |-----------|--------------|
 | `set` | **Edit data** — build an object from `{ key: bindingValue }` pairs, or work through a whole table (see below). Used to rename, default, or re-shape data. |
-| `datetime` | **Date & time** — `now`, `parse`, `format`, `addDays/Hours/Minutes`, `diff`, `extract`. Single-purpose date math without leaning on the code step. Give it an `arrayRef` and it works through a whole TABLE instead: the operation runs per row with the row bound as `item` (so `input` reads `item.updated`), every row keeps the columns it already had, and the result is added as one new column. The column is named by `target`, defaulting to the `part` for `extract` (so extracting the day gives you a `day` column) and to the operation otherwise. Output is `{items, count}`. A row whose date cannot be read gets `null` there and is counted in `output.warning`; if *no* row could be read the step is recorded as **skipped** — that is the wrong column, not bad data. |
+| `datetime` | **Date & time** — `now`, `parse`, `format`, `addDays/Hours/Minutes`, `diff`, `extract`. Single-purpose date math without leaning on the code step. Everything is UTC unless you set `timezone` (an IANA name such as `Europe/Amsterdam`): that sets the clock `format` and `extract` read, how a date without a zone (`2026-07-01 09:00`) is understood, and makes `addDays` keep the clock time across a daylight-saving change. A date that does not exist (`2026-02-30`) fails the step instead of rolling into March. A number input is epoch seconds below 1e11 and milliseconds above it; set `epochUnit` to `seconds` or `ms` to force one (needed for negative millisecond values between 1966 and 1970). Give it an `arrayRef` and it works through a whole TABLE instead: the operation runs per row with the row bound as `item` (so `input` reads `item.updated`), every row keeps the columns it already had, and the result is added as one new column. The column is named by `target`, defaulting to the `part` for `extract` (so extracting the day gives you a `day` column) and to the operation otherwise. Output is `{items, count}`. A row whose date cannot be read gets `null` there and is counted in `output.warning`; if *no* row could be read the step is recorded as **skipped** — that is the wrong column, not bad data. |
 | `filter` | Drop array items that don't match a boolean expression. Reads `arrayRef`, writes `output.items`. (This is a Condition step in list mode with one rule.) |
 | `flatten` | **Flatten a list**: one row for every item of a list inside a list, such as one row per attachment with its email's details. See below. |
 | `limit` | **Shorten list** — take the first or last N items of an array. |
@@ -273,13 +273,18 @@ what clicking it will show. The sidebar's filter box applies here too. The
 view, sort and grouping are remembered per person; every row, card and lane
 tile carries the same actions menu as the sidebar (⋮ or right-click).
 
-The sidebar groups automations into **folders** — one level, shared across the
-organisation, so everyone sees the same names. Drag an automation onto a folder to
-file it, or use **Move to folder…** in its right-click menu. Which folders are
-open is remembered per person; nothing about your own view leaks to colleagues.
+The sidebar groups automations into **folders**, shared across the organisation,
+so everyone sees the same names. A folder can hold **subfolders**: use the folder
+icon on a folder row to make one, drag a folder onto another folder (or onto the
+loose list, for the top level) to move it, or use its **Move** button. Drag an
+automation onto a folder to file it, or use **Move to folder…** in its right-click
+menu. Which folders are open is remembered per person; nothing about your own view
+leaks to colleagues. A folder cannot go into itself or one of its own subfolders,
+and folders nest at most eight levels deep by default (`AUTOMATION_FOLDER_MAX_DEPTH`,
+0 for no limit).
 
 Removing a folder **never deletes the automations in it** — they move back to
-the top of the list. That is deliberate: a folder is org-wide, so it can easily
+the top of the list, and its subfolders move up one level. That is deliberate: a folder is org-wide, so it can easily
 hold automations belonging to people you cannot see, and "tidy up the sidebar"
 must never be a way to destroy someone else's work.
 
@@ -476,14 +481,16 @@ nonce, a newline and the JSON body:
 X-BeeFlow-Signature: sha256=hex(HMAC_SHA256(secret, nonce + "\n" + body))
 ```
 
-- **Sign compact JSON.** The server parses the body and checks the signature
-  against `JSON.stringify(parsedBody)`, so sign the body in exactly that form:
-  no spaces or line breaks, and nothing `JSON.stringify` would write
-  differently (`1.0` comes back as `1`, and integer-like keys such as `"10"`
-  move to the front). A pretty-printed body fails with `Bad signature`.
-  Building the body with `JSON.stringify` and sending that same string, as in
-  the Node.js example below, always matches. A request without a JSON body is
-  checked as `{}`.
+- **Sign the bytes you send.** The server checks the signature over the
+  request body exactly as it arrived, so a pretty-printed body is fine as
+  long as the signed text and the sent text are the same bytes. (It also
+  accepts a signature over `JSON.stringify(parsedBody)`, the form older
+  senders used; a request without a JSON body is checked as `{}`.)
+- **Add a timestamp when you can.** With `X-BeeFlow-Timestamp: <unix seconds>`
+  the signed text becomes `nonce + "\n" + timestamp + "\n" + body`, and the
+  request is refused when the timestamp is more than five minutes from the
+  server's clock (`Timestamp outside the accepted window`). A captured
+  request then stops working on its own, before the nonce check.
 - **Use every nonce once.** A nonce is remembered per webhook for at least 24
   hours, and a repeat is refused. A random hex string per request is enough.
 - **The secret is shown once**, when the webhook is created or rotated.
